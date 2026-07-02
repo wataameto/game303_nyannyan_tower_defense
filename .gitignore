@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+.playwright-mcp/
+nyannyan-*.png
+/1.png
+/2.png
+/3.png
+/s1.png
+/s2.png
+/s3.png
+/s4.png

@@ -1,0 +1,358 @@
+import Phaser from 'phaser';
+import { CAT_UNITS, ENEMY_UNITS } from '../units.js';
+import { Unit } from '../entities/Unit.js';
+import { SFX } from '../sfx.js';
+
+const PLAYER_BASE_HP = 1000;
+const ENEMY_BASE_HP = 800;
+const STAGE_NAME = '渋谷区';
+const FONT_FAMILY = '"Kosugi Maru", sans-serif';
+
+export class GameScene extends Phaser.Scene {
+  constructor() {
+    super('GameScene');
+  }
+
+  preload() {
+    this.load.image('dog1', '/assets/dog1.png');
+    this.load.image('dog2', '/assets/dog2.png');
+    this.load.image('dog3', '/assets/dog3.png');
+    this.load.image('dog4', '/assets/dog4.png');
+    this.load.image('enemyA', '/assets/basic.png');
+    this.load.image('enemyB', '/assets/tank.png');
+    this.load.image('enemyC', '/assets/attacker.png');
+  }
+
+  create() {
+    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => this.chromaKeyWhite(key));
+
+    const width = this.scale.width;
+    const height = this.scale.height;
+    this.laneY = height * 0.55;
+    const laneWidth = Math.min(width * 0.5, 560) * 1.2;
+    this.playerBaseX = width / 2 + laneWidth / 2;
+    this.enemyBaseX = width / 2 - laneWidth / 2;
+
+    this.sfx = new SFX();
+    this.sfx.playTheme();
+    this.input.once('pointerdown', () => this.sfx.playTheme());
+    this.events.once('shutdown', () => this.sfx.stopTheme());
+
+    this.money = 150;
+    this.moneyTimer = 0;
+    this.playerHp = PLAYER_BASE_HP;
+    this.enemyHp = ENEMY_BASE_HP;
+    this.enemySpawnTimer = 0;
+    this.enemySpawnInterval = 4500;
+    this.elapsed = 0;
+    this.gameOver = false;
+
+    this.playerUnits = [];
+    this.enemyUnits = [];
+    this.paused = false;
+
+    this.add.rectangle(width / 2, this.laneY, laneWidth + 140, 200, 0xdedede).setDepth(-1);
+    this.add
+      .text(width / 2, 20, `${STAGE_NAME} 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
+      .setOrigin(0.5, 0);
+
+    // 拠点
+    this.playerBase = this.add.rectangle(this.playerBaseX, this.laneY, 50, 80, 0x4477ff);
+    this.enemyBase = this.add.rectangle(this.enemyBaseX, this.laneY, 50, 80, 0xaa2222);
+    this.add
+      .text(this.playerBaseX, this.laneY - 60, '自城', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .setOrigin(0.5);
+    this.add
+      .text(this.enemyBaseX, this.laneY - 60, '敵城', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .setOrigin(0.5);
+
+    // 城のHPゲージ(それぞれの城の近くに表示)
+    this.playerHpGauge = this.createGaugeBar(this.playerBaseX, this.laneY - 95, 150, 20);
+    this.enemyHpGauge = this.createGaugeBar(this.enemyBaseX, this.laneY - 95, 150, 20);
+    this.playerHpText = this.add
+      .text(this.playerBaseX, this.laneY - 95, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(1);
+    this.enemyHpText = this.add
+      .text(this.enemyBaseX, this.laneY - 95, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(1);
+
+    this.createUnitButtons();
+
+    // にゃんこ資金ゲージ(出動ボタンのすぐ上に表示)
+    const buttonAreaY = height - 70;
+    this.moneyGauge = this.createGaugeBar(width / 2, buttonAreaY - 70, 260, 26);
+    this.moneyText = this.add
+      .text(width / 2, buttonAreaY - 70, '', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(1);
+
+    this.messageText = this.add
+      .text(width / 2, this.laneY - 60, '', { fontFamily: FONT_FAMILY, fontSize: '52px', color: '#ff0000', fontStyle: 'bold' })
+      .setOrigin(0.5)
+      .setDepth(10);
+
+    this.restartButton = this.add
+      .rectangle(width / 2, this.laneY, 240, 64, 0xffffff)
+      .setStrokeStyle(2, 0x000000)
+      .setDepth(10)
+      .setVisible(false)
+      .setInteractive();
+    this.restartText = this.add
+      .text(width / 2, this.laneY, 'もう一度あそぶ', { fontFamily: FONT_FAMILY, fontSize: '24px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(11)
+      .setVisible(false);
+    this.restartButton.on('pointerdown', () => this.scene.restart());
+    this.restartButton.on('pointerover', () => this.restartButton.setFillStyle(0xeeeeee));
+    this.restartButton.on('pointerout', () => this.restartButton.setFillStyle(0xffffff));
+
+    this.pauseButton = this.add
+      .rectangle(100, 115, 150, 44, 0xffffff)
+      .setStrokeStyle(2, 0x000000)
+      .setDepth(5)
+      .setInteractive();
+    this.pauseText = this.add
+      .text(100, 115, '⏸ 一時停止', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(6);
+    this.pauseButton.on('pointerdown', () => this.togglePause());
+    this.pauseButton.on('pointerover', () => this.pauseButton.setFillStyle(0xeeeeee));
+    this.pauseButton.on('pointerout', () => this.pauseButton.setFillStyle(0xffffff));
+
+    this.muteButton = this.add
+      .rectangle(100, 170, 150, 44, 0xffffff)
+      .setStrokeStyle(2, 0x000000)
+      .setDepth(5)
+      .setInteractive();
+    this.muteText = this.add
+      .text(100, 170, '🔊 音を消す', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(6);
+    this.muteButton.on('pointerdown', () => {
+      const muted = this.sfx.toggleMute();
+      this.muteText.setText(muted ? '🔇 音を出す' : '🔊 音を消す');
+    });
+    this.muteButton.on('pointerover', () => this.muteButton.setFillStyle(0xeeeeee));
+    this.muteButton.on('pointerout', () => this.muteButton.setFillStyle(0xffffff));
+
+    this.updateHud();
+  }
+
+  createGaugeBar(x, y, width, height) {
+    const bg = this.add.graphics();
+    bg.fillStyle(0xffffff, 1);
+    bg.fillRoundedRect(-width / 2 - 3, -height / 2 - 3, width + 6, height + 6, 8);
+    bg.lineStyle(3, 0xff9ec9, 1);
+    bg.strokeRoundedRect(-width / 2 - 3, -height / 2 - 3, width + 6, height + 6, 8);
+    bg.fillStyle(0xf3f3f3, 1);
+    bg.fillRoundedRect(-width / 2, -height / 2, width, height, 6);
+    bg.setPosition(x, y);
+    const fill = this.add.graphics();
+    fill.setPosition(x, y);
+    return { bg, fill, width, height };
+  }
+
+  drawGaugeFill(gauge, ratio, color, reverse = false) {
+    const w = gauge.width;
+    const h = gauge.height;
+    const fillWidth = Math.max(w * Phaser.Math.Clamp(ratio, 0, 1), 0);
+    gauge.fill.clear();
+    if (fillWidth > 0) {
+      gauge.fill.fillStyle(color, 1);
+      const x = reverse ? w / 2 - fillWidth : -w / 2;
+      gauge.fill.fillRoundedRect(x, -h / 2, fillWidth, h, 6);
+    }
+  }
+
+  togglePause() {
+    if (this.gameOver) return;
+    this.paused = !this.paused;
+    this.pauseText.setText(this.paused ? '▶ 再開' : '⏸ 一時停止');
+    if (this.paused) {
+      this.tweens.pauseAll();
+    } else {
+      this.tweens.resumeAll();
+    }
+  }
+
+  chromaKeyWhite(key) {
+    const source = this.textures.get(key).getSourceImage();
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(source, 0, 0);
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const minc = Math.min(d[i], d[i + 1], d[i + 2]);
+      if (minc > 245) {
+        d[i + 3] = 0;
+      } else if (minc > 225) {
+        d[i + 3] = Math.round((d[i + 3] * (245 - minc)) / 20);
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    this.textures.remove(key);
+    this.textures.addCanvas(key, canvas);
+  }
+
+  createUnitButtons() {
+    const keys = Object.keys(CAT_UNITS);
+    const by = this.scale.height - 70;
+    const width = this.scale.width;
+    const margin = 20;
+    const spacing = Math.min(280, (width - margin * 2) / keys.length);
+    const btnWidth = Math.min(260, spacing - 10);
+    const iconSize = btnWidth < 200 ? 50 : 70;
+    const fontSize = btnWidth < 200 ? '16px' : '20px';
+    keys.forEach((key, i) => {
+      const data = CAT_UNITS[key];
+      const bx = width - margin - spacing / 2 - (keys.length - 1 - i) * spacing;
+      const bg = this.add.rectangle(bx, by, btnWidth, 100, 0xffffff).setStrokeStyle(3, 0x000000).setInteractive();
+      if (data.texture) {
+        this.add.image(bx - btnWidth / 2 + iconSize / 2 + 10, by, data.texture).setDisplaySize(iconSize, iconSize);
+      }
+      const textRightX = bx + btnWidth / 2 - 14;
+      this.add
+        .text(textRightX, by - 20, data.name, { fontFamily: FONT_FAMILY, fontSize, color: '#000' })
+        .setOrigin(1, 0.5);
+      this.add
+        .text(textRightX, by + 20, `¥${data.cost}`, { fontFamily: FONT_FAMILY, fontSize, color: '#000' })
+        .setOrigin(1, 0.5);
+
+      bg.on('pointerdown', () => this.deployUnit(key));
+      bg.on('pointerover', () => bg.setFillStyle(0xeeeeee));
+      bg.on('pointerout', () => bg.setFillStyle(0xffffff));
+    });
+  }
+
+  deployUnit(key) {
+    if (this.gameOver) return;
+    const data = CAT_UNITS[key];
+    if (this.money < data.cost) return;
+    this.money -= data.cost;
+    this.sfx.deploy();
+    const unit = new Unit(this, {
+      x: this.playerBaseX - 40,
+      y: this.laneY,
+      data,
+      team: 'player',
+      laneY: this.laneY,
+    });
+    this.playerUnits.push(unit);
+  }
+
+  spawnEnemy() {
+    let key = 'grunt';
+    if (this.elapsed > 15000 && Math.random() < 0.3) {
+      key = 'swift';
+    }
+    if (this.elapsed > 30000 && Math.random() < 0.35) {
+      key = 'brute';
+    }
+    const data = ENEMY_UNITS[key];
+    const unit = new Unit(this, {
+      x: this.enemyBaseX + 40,
+      y: this.laneY,
+      data,
+      team: 'enemy',
+      laneY: this.laneY,
+    });
+    this.enemyUnits.push(unit);
+  }
+
+  findTarget(unit) {
+    const opponents = unit.team === 'player' ? this.enemyUnits : this.playerUnits;
+    let closest = null;
+    let closestDist = Infinity;
+    for (const other of opponents) {
+      if (other.dead) continue;
+      const dist =
+        unit.team === 'player' ? unit.x - other.x : other.x - unit.x;
+      if (dist >= -30 && dist < closestDist) {
+        closestDist = dist;
+        closest = other;
+      }
+    }
+    return closest;
+  }
+
+  updateHud() {
+    const playerHp = Math.ceil(Math.max(this.playerHp, 0));
+    const enemyHp = Math.ceil(Math.max(this.enemyHp, 0));
+    this.playerHpText.setText(`${playerHp}`);
+    this.enemyHpText.setText(`${enemyHp}`);
+    this.drawGaugeFill(this.playerHpGauge, this.playerHp / PLAYER_BASE_HP, 0x4477ff);
+    this.drawGaugeFill(this.enemyHpGauge, this.enemyHp / ENEMY_BASE_HP, 0xaa2222);
+
+    this.moneyText.setText(`¥${this.money}`);
+    this.drawGaugeFill(this.moneyGauge, this.money / 300, 0xffcc33, true);
+  }
+
+  endGame(won) {
+    this.gameOver = true;
+    this.messageText.setText(won ? `${STAGE_NAME} 制覇!` : 'ゲームオーバー');
+    this.restartButton.setVisible(true);
+    this.restartText.setVisible(true);
+    if (won) {
+      this.sfx.victory();
+    } else {
+      this.sfx.gameOver();
+    }
+  }
+
+  update(time, delta) {
+    if (this.gameOver || this.paused) return;
+
+    this.elapsed += delta;
+
+    // 資金は自動で増える
+    this.moneyTimer += delta;
+    if (this.moneyTimer >= 1000) {
+      this.moneyTimer -= 1000;
+      this.money += 10;
+    }
+
+    // 敵の出現
+    this.enemySpawnTimer += delta;
+    if (this.enemySpawnTimer >= this.enemySpawnInterval) {
+      this.enemySpawnTimer = 0;
+      this.spawnEnemy();
+      this.enemySpawnInterval = Math.max(1800, this.enemySpawnInterval - 50);
+    }
+
+    // ユニット更新
+    for (const unit of this.playerUnits) {
+      if (unit.dead) continue;
+      const target = this.findTarget(unit);
+      if (!target && unit.x <= this.enemyBaseX + 130) {
+        this.enemyHp -= (unit.data.attack * delta) / 1000;
+      } else {
+        unit.update(delta, target);
+      }
+    }
+    for (const unit of this.enemyUnits) {
+      if (unit.dead) continue;
+      const target = this.findTarget(unit);
+      if (!target && unit.x >= this.playerBaseX - 130) {
+        this.playerHp -= (unit.data.attack * delta) / 1000;
+      } else {
+        unit.update(delta, target);
+      }
+    }
+
+    this.playerUnits = this.playerUnits.filter((u) => !u.dead);
+    this.enemyUnits = this.enemyUnits.filter((u) => !u.dead);
+
+    this.updateHud();
+
+    if (this.enemyHp <= 0) {
+      this.endGame(true);
+    } else if (this.playerHp <= 0) {
+      this.endGame(false);
+    }
+  }
+}
