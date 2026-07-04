@@ -70,6 +70,20 @@ export class GameScene extends Phaser.Scene {
     this.add
       .text(width / 2, 20, `${this.stationName}駅 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
       .setOrigin(0.5, 0);
+
+    // プレイ中でもいつでも駅選択に戻れるボタン(左上)
+    const backButton = this.add
+      .rectangle(70, 26, 120, 40, 0xffffff)
+      .setStrokeStyle(2, 0x000000)
+      .setDepth(10)
+      .setInteractive();
+    this.add
+      .text(70, 26, '← 選択', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(11);
+    backButton.on('pointerdown', () => this.scene.start('StageSelectScene'));
+    backButton.on('pointerover', () => backButton.setFillStyle(0xeeeeee));
+    backButton.on('pointerout', () => backButton.setFillStyle(0xffffff));
     this.statsText = this.add
       .text(width / 2, 62, '', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#333' })
       .setOrigin(0.5, 0)
