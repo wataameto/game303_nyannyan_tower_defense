@@ -12,6 +12,7 @@ export const CAT_UNITS = {
     attackInterval: 900,
     speed: 40,
     color: 0xffc966,
+    cooldown: 2000,
   },
   tank: {
     key: 'tank',
@@ -25,6 +26,7 @@ export const CAT_UNITS = {
     attackInterval: 1200,
     speed: 20,
     color: 0x8888ff,
+    cooldown: 5000,
   },
   attacker: {
     key: 'attacker',
@@ -38,6 +40,7 @@ export const CAT_UNITS = {
     attackInterval: 1400,
     speed: 50,
     color: 0xff6666,
+    cooldown: 3500,
   },
   sleepy: {
     key: 'sleepy',
@@ -51,6 +54,7 @@ export const CAT_UNITS = {
     attackInterval: 1500,
     speed: 10,
     color: 0xcccccc,
+    cooldown: 6000,
   },
 };
 
@@ -66,6 +70,7 @@ export const ENEMY_UNITS = {
     attackInterval: 1000,
     speed: 30,
     color: 0x66cc66,
+    reward: 20,
   },
   brute: {
     key: 'brute',
@@ -78,6 +83,7 @@ export const ENEMY_UNITS = {
     attackInterval: 1300,
     speed: 18,
     color: 0xcc4444,
+    reward: 50,
   },
   swift: {
     key: 'swift',
@@ -90,5 +96,6 @@ export const ENEMY_UNITS = {
     attackInterval: 800,
     speed: 55,
     color: 0xcc88ff,
+    reward: 30,
   },
 };

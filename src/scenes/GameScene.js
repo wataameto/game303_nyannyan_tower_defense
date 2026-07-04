@@ -46,15 +46,25 @@ export class GameScene extends Phaser.Scene {
     this.enemySpawnInterval = 4500;
     this.elapsed = 0;
     this.gameOver = false;
+    this.kills = 0;
 
     this.playerUnits = [];
     this.enemyUnits = [];
     this.paused = false;
 
+    // 出動クールダウン(ユニットキーごとの残り時間ms)
+    this.cooldowns = {};
+    Object.keys(CAT_UNITS).forEach((key) => (this.cooldowns[key] = 0));
+    this.unitButtons = {};
+
     this.add.rectangle(width / 2, this.laneY, laneWidth + 140, 200, 0xdedede).setDepth(-1);
     this.add
       .text(width / 2, 20, `${STAGE_NAME} 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
       .setOrigin(0.5, 0);
+    this.statsText = this.add
+      .text(width / 2, 62, '', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#333' })
+      .setOrigin(0.5, 0)
+      .setDepth(1);
 
     // 拠点
     this.playerBase = this.add.rectangle(this.playerBaseX, this.laneY, 50, 80, 0x4477ff);
@@ -226,17 +236,50 @@ export class GameScene extends Phaser.Scene {
         .text(textRightX, by + 20, `¥${data.cost}`, { fontFamily: FONT_FAMILY, fontSize, color: '#000' })
         .setOrigin(1, 0.5);
 
+      // 出せない時のグレーオーバーレイ + クールダウン残り秒数
+      const overlay = this.add
+        .rectangle(bx, by, btnWidth, 100, 0x000000, 0.45)
+        .setDepth(2)
+        .setVisible(false);
+      const cdText = this.add
+        .text(bx, by, '', { fontFamily: FONT_FAMILY, fontSize: '28px', color: '#ffffff', fontStyle: 'bold' })
+        .setOrigin(0.5)
+        .setDepth(3)
+        .setVisible(false);
+
       bg.on('pointerdown', () => this.deployUnit(key));
       bg.on('pointerover', () => bg.setFillStyle(0xeeeeee));
       bg.on('pointerout', () => bg.setFillStyle(0xffffff));
+
+      this.unitButtons[key] = { bg, overlay, cdText };
+    });
+  }
+
+  updateButtonStates() {
+    Object.keys(this.unitButtons).forEach((key) => {
+      const data = CAT_UNITS[key];
+      const { overlay, cdText } = this.unitButtons[key];
+      const cd = this.cooldowns[key];
+      if (cd > 0) {
+        overlay.setVisible(true);
+        cdText.setVisible(true).setText(`${Math.ceil(cd / 1000)}`);
+      } else if (this.money < data.cost) {
+        overlay.setVisible(true);
+        cdText.setVisible(false);
+      } else {
+        overlay.setVisible(false);
+        cdText.setVisible(false);
+      }
     });
   }
 
   deployUnit(key) {
-    if (this.gameOver) return;
+    if (this.gameOver || this.paused) return;
     const data = CAT_UNITS[key];
     if (this.money < data.cost) return;
+    if (this.cooldowns[key] > 0) return;
     this.money -= data.cost;
+    this.cooldowns[key] = data.cooldown || 0;
     this.sfx.deploy();
     const unit = new Unit(this, {
       x: this.playerBaseX - 40,
@@ -293,6 +336,11 @@ export class GameScene extends Phaser.Scene {
 
     this.moneyText.setText(`¥${this.money}`);
     this.drawGaugeFill(this.moneyGauge, this.money / 300, 0xffcc33, true);
+
+    const seconds = Math.floor(this.elapsed / 1000);
+    const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const ss = String(seconds % 60).padStart(2, '0');
+    this.statsText.setText(`⏱ ${mm}:${ss}   🐾 撃破 ${this.kills}`);
   }
 
   endGame(won) {
@@ -312,11 +360,18 @@ export class GameScene extends Phaser.Scene {
 
     this.elapsed += delta;
 
-    // 資金は自動で増える
+    // 出動クールダウンを減らす
+    for (const key of Object.keys(this.cooldowns)) {
+      if (this.cooldowns[key] > 0) {
+        this.cooldowns[key] = Math.max(0, this.cooldowns[key] - delta);
+      }
+    }
+
+    // 資金は自動で増える(30秒ごとに増加量が少しずつ上がる)
     this.moneyTimer += delta;
     if (this.moneyTimer >= 1000) {
       this.moneyTimer -= 1000;
-      this.money += 10;
+      this.money += 10 + Math.floor(this.elapsed / 30000) * 5;
     }
 
     // 敵の出現
@@ -347,10 +402,20 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
+    // 撃破ボーナス(倒した敵から資金と撃破数を得る)
+    for (const unit of this.enemyUnits) {
+      if (unit.dead && !unit.counted) {
+        unit.counted = true;
+        this.money += unit.data.reward || 0;
+        this.kills += 1;
+      }
+    }
+
     this.playerUnits = this.playerUnits.filter((u) => !u.dead);
     this.enemyUnits = this.enemyUnits.filter((u) => !u.dead);
 
     this.updateHud();
+    this.updateButtonStates();
 
     if (this.enemyHp <= 0) {
       this.endGame(true);
