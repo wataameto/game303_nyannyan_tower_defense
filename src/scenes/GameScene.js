@@ -41,7 +41,7 @@ export class GameScene extends Phaser.Scene {
     const width = this.scale.width;
     const height = this.scale.height;
     this.laneY = height * 0.55;
-    const laneWidth = Math.min(width * 0.5, 560) * 1.2;
+    const laneWidth = Math.min(width * 0.5, 650) * 1.4;
     this.playerBaseX = width / 2 + laneWidth / 2;
     this.enemyBaseX = width / 2 - laneWidth / 2;
 
@@ -70,7 +70,7 @@ export class GameScene extends Phaser.Scene {
     Object.keys(CAT_UNITS).forEach((key) => (this.cooldowns[key] = 0));
     this.unitButtons = {};
 
-    this.add.rectangle(width / 2, this.laneY, laneWidth + 140, 200, 0xdedede).setDepth(-1);
+    this.add.rectangle(width / 2, this.laneY, laneWidth + 140, 260, 0xdedede).setDepth(-1);
     this.add
       .text(width / 2, 20, `${this.stationName}駅 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
       .setOrigin(0.5, 0);
