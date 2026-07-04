@@ -49,37 +49,104 @@ export class StageSelectScene extends Phaser.Scene {
     const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.9), 80, 10000);
     const n = STATIONS.length;
     const shinagawaIndex = STATIONS.findIndex((s) => s.name === '品川');
-    const SHAPE_EXP = 2.5; // 2で正楕円、大きいほど角丸長方形に近づく(大きすぎると駅間隔が詰まる場所が出るため2.5に調整)
+    // 角の丸みの半径。小さいほど上下の直線部分が短く、左右の直線部分が長い「角丸長方形」になる
+    const cornerRadius = Math.min(radiusX, radiusY) * 0.22;
+
+    // 角丸長方形の符号付き距離関数(SDF)。0が輪郭線。
+    const sdRoundedRect = (x, y) => {
+      const qx = Math.abs(x) - (radiusX - cornerRadius);
+      const qy = Math.abs(y) - (radiusY - cornerRadius);
+      const outX = Math.max(qx, 0);
+      const outY = Math.max(qy, 0);
+      return Math.sqrt(outX * outX + outY * outY) + Math.min(Math.max(qx, qy), 0) - cornerRadius;
+    };
+
+    // 角度θ方向の光線が輪郭線と交わる点を二分探索で求める
+    const curvePoint = (angle) => {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      let lo = 0;
+      let hi = Math.max(radiusX, radiusY) * 1.5;
+      for (let k = 0; k < 40; k++) {
+        const mid = (lo + hi) / 2;
+        if (sdRoundedRect(mid * dx, mid * dy) < 0) lo = mid;
+        else hi = mid;
+      }
+      const t = (lo + hi) / 2;
+      return { x: t * dx, y: t * dy };
+    };
+
+    // 角度を細かく刻んで実際の弧長(道のり)の累積テーブルを作る。
+    // 単純に角度を等分するだけだと、角丸長方形の直線部分と角の部分で
+    // 駅同士の間隔が大きくばらついてしまうため、弧長ベースで等間隔に並べる。
+    const SAMPLES = 3600;
+    const sampleAngles = [];
+    const samplePoints = [];
+    const cumLength = [0];
+    for (let k = 0; k <= SAMPLES; k++) {
+      const a = (k / SAMPLES) * Math.PI * 2;
+      sampleAngles.push(a);
+      samplePoints.push(curvePoint(a));
+      if (k > 0) {
+        const dx = samplePoints[k].x - samplePoints[k - 1].x;
+        const dy = samplePoints[k].y - samplePoints[k - 1].y;
+        cumLength.push(cumLength[k - 1] + Math.sqrt(dx * dx + dy * dy));
+      }
+    }
+    const totalLength = cumLength[SAMPLES];
+
+    const angleAtArcLength = (s) => {
+      s = ((s % totalLength) + totalLength) % totalLength;
+      let lo = 0;
+      let hi = SAMPLES;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (cumLength[mid] < s) lo = mid + 1;
+        else hi = mid;
+      }
+      const idx = Math.max(1, lo);
+      const s0 = cumLength[idx - 1];
+      const s1 = cumLength[idx];
+      const t = s1 > s0 ? (s - s0) / (s1 - s0) : 0;
+      return sampleAngles[idx - 1] + t * (sampleAngles[idx] - sampleAngles[idx - 1]);
+    };
+
+    const refArcLength = cumLength[SAMPLES / 4]; // angle = π/2(品川を最下部に)
 
     const pointAt = (i) => {
-      const angle = ((shinagawaIndex - i) / n) * Math.PI * 2 + Math.PI / 2;
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      const x = centerX + Math.sign(c) * Math.pow(Math.abs(c), 2 / SHAPE_EXP) * radiusX;
-      const y = centerY + Math.sign(s) * Math.pow(Math.abs(s), 2 / SHAPE_EXP) * radiusY;
-      return { x, y };
+      const s = refArcLength - ((i - shinagawaIndex) / n) * totalLength;
+      const angle = angleAtArcLength(s);
+      const p = curvePoint(angle);
+      return { x: centerX + p.x, y: centerY + p.y };
     };
 
     const points = STATIONS.map((_, i) => pointAt(i));
 
-    // 実際に隣接する駅同士の最小距離を求めて、それを基準にボタンサイズを安全に決める
-    let minDist = Infinity;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const dx = points[i].x - points[j].x;
-        const dy = points[i].y - points[j].y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < minDist) minDist = dist;
-      }
-    }
+    // 「高さh・幅h*ASPECT」のボタンを全駅に置いたとき重なりが出ないかを判定
     const ASPECT = 2.0; // 横長の比率(幅/高さ)
-    const safeHalfDiagonal = (minDist / 2) * 0.9;
-    const buttonHeight = Phaser.Math.Clamp(
-      (safeHalfDiagonal * 2) / Math.sqrt(1 + ASPECT * ASPECT),
-      20,
-      56
-    );
-    const buttonWidth = Phaser.Math.Clamp(buttonHeight * ASPECT, 26, 110);
+    const countOverlaps = (h) => {
+      const w = h * ASPECT;
+      let overlaps = 0;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const dx = Math.abs(points[i].x - points[j].x);
+          const dy = Math.abs(points[i].y - points[j].y);
+          if (w - dx > 0 && h - dy > 0) overlaps++;
+        }
+      }
+      return overlaps;
+    };
+
+    // 二分探索で「重ならない最大の高さ」を求め、安全マージンとして少しだけ控える
+    let lo = 10;
+    let hi = 200;
+    for (let iter = 0; iter < 30; iter++) {
+      const mid = (lo + hi) / 2;
+      if (countOverlaps(mid) === 0) lo = mid;
+      else hi = mid;
+    }
+    const buttonHeight = Phaser.Math.Clamp(lo * 0.96, 20, 200);
+    const buttonWidth = buttonHeight * ASPECT;
 
     STATIONS.forEach((station, i) => {
       const { x: bx, y: by } = points[i];
