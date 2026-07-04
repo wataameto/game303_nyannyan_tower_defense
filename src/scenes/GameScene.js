@@ -95,8 +95,8 @@ export class GameScene extends Phaser.Scene {
 
     // 拠点(わんぱくの庭/てきの砦)。枠からはみ出すくらい大きく表示する
     const baseImgY = this.laneY - 5;
-    this.playerBase = this.add.image(this.playerBaseX, baseImgY, 'playerBase').setDisplaySize(240, 131).setDepth(2);
-    this.enemyBase = this.add.image(this.enemyBaseX, baseImgY, 'enemyBase').setDisplaySize(240, 131).setDepth(2);
+    this.playerBase = this.add.image(this.playerBaseX, baseImgY, 'playerBase').setDisplaySize(480, 262).setDepth(2);
+    this.enemyBase = this.add.image(this.enemyBaseX, baseImgY, 'enemyBase').setDisplaySize(480, 262).setDepth(2);
     this.add
       .text(this.playerBaseX, this.laneY - 95, '本拠地', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
       .setOrigin(0.5)
