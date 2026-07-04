@@ -39,7 +39,13 @@ export class StageSelectScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
-    // 角丸長方形(スーパー楕円)状に30駅を配置(実際の山手線のループをイメージ)。品川(index 24)が最下部にくるよう回転
+    // 6角形状に30駅を配置(実際の山手線のループをイメージ)。品川を下の頂点、駒込を上の頂点にし、
+    // 品川⇄田町(下のとんがり、高輪ゲートウェイを経由)、
+    // 田町⇄西日暮里(右まっすぐ、浜松町・新橋・有楽町・東京・神田・秋葉原・御徒町・上野・鶯谷・日暮里を経由)、
+    // 西日暮里⇄駒込(上のとんがり、田端を経由)、
+    // 駒込⇄大塚(上のとんがり、巣鴨を経由)、
+    // 大塚⇄五反田(左まっすぐ、池袋・目白・高田馬場・新大久保・新宿・代々木・原宿・渋谷・恵比寿・目黒を経由)、
+    // 五反田⇄品川(下のとんがり、大崎を経由)、の6区間で一周する。
     const centerX = width / 2;
     const centerY = height / 2 + 40;
     const topMargin = 150;
@@ -48,92 +54,54 @@ export class StageSelectScene extends Phaser.Scene {
     const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
     const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.9), 80, 10000);
     const n = STATIONS.length;
-    const shinagawaIndex = STATIONS.findIndex((s) => s.name === '品川');
-    // 角の丸みの半径。小さいほど上下の直線部分が短く、左右の直線部分が長い「角丸長方形」になる。
-    // 六角形(頂点を尖らせる)も試したが、尖った頂点の両側で駅同士がかえって接近してしまい、
-    // 実測で安全に取れる最大サイズが角丸長方形より小さくなったため不採用。角丸みは実測で
-    // 一番間隔を稼げた0.07に設定。
-    const cornerRadius = Math.min(radiusX, radiusY) * 0.07;
+    const findStationIndex = (name) => STATIONS.findIndex((s) => s.name === name);
 
-    // 角丸長方形の符号付き距離関数(SDF)。0が輪郭線。
-    const sdRoundedRect = (x, y) => {
-      const qx = Math.abs(x) - (radiusX - cornerRadius);
-      const qy = Math.abs(y) - (radiusY - cornerRadius);
-      const outX = Math.max(qx, 0);
-      const outY = Math.max(qy, 0);
-      return Math.sqrt(outX * outX + outY * outY) + Math.min(Math.max(qx, qy), 0) - cornerRadius;
+    const ASPECT = 3.0; // ボタンの横長比率(幅/高さ)。以前の1.5倍。
+    // まっすぐ区間(12駅・間隔11個)の駅間隔を「ボタン高さ×この倍率」に固定し、隙間を詰める。
+    const TIGHT_FACTOR = 1.12;
+    const STRAIGHT_GAPS = 11;
+
+    // ボタン高さhを与えると、まっすぐ区間の駅間隔がh基準でタイトになるように頂点を配置する
+    const buildPoints = (h) => {
+      const shoulderY = Phaser.Math.Clamp((h * TIGHT_FACTOR * STRAIGHT_GAPS) / 2, 10, radiusY * 0.9);
+      const vertexDefs = [
+        { name: '品川', pos: { x: 0, y: radiusY } },
+        { name: '田町', pos: { x: radiusX, y: shoulderY } },
+        { name: '西日暮里', pos: { x: radiusX, y: -shoulderY } },
+        { name: '駒込', pos: { x: 0, y: -radiusY } },
+        { name: '大塚', pos: { x: -radiusX, y: -shoulderY } },
+        { name: '五反田', pos: { x: -radiusX, y: shoulderY } },
+      ];
+      const vertexIndices = vertexDefs.map((v) => findStationIndex(v.name));
+      const pts = new Array(n);
+      vertexDefs.forEach((seg, k) => {
+        const startIdx = vertexIndices[k];
+        const endIdx = vertexIndices[(k + 1) % vertexDefs.length];
+        const startPos = seg.pos;
+        const endPos = vertexDefs[(k + 1) % vertexDefs.length].pos;
+        pts[startIdx] = { x: centerX + startPos.x, y: centerY + startPos.y };
+        const interior = [];
+        for (let i = (startIdx + 1) % n; i !== endIdx; i = (i + 1) % n) interior.push(i);
+        interior.forEach((stationIdx, i) => {
+          const t = (i + 1) / (interior.length + 1);
+          pts[stationIdx] = {
+            x: centerX + startPos.x + (endPos.x - startPos.x) * t,
+            y: centerY + startPos.y + (endPos.y - startPos.y) * t,
+          };
+        });
+      });
+      return pts;
     };
-
-    // 角度θ方向の光線が輪郭線と交わる点を二分探索で求める
-    const curvePoint = (angle) => {
-      const dx = Math.cos(angle);
-      const dy = Math.sin(angle);
-      let lo = 0;
-      let hi = Math.max(radiusX, radiusY) * 1.5;
-      for (let k = 0; k < 40; k++) {
-        const mid = (lo + hi) / 2;
-        if (sdRoundedRect(mid * dx, mid * dy) < 0) lo = mid;
-        else hi = mid;
-      }
-      const t = (lo + hi) / 2;
-      return { x: t * dx, y: t * dy };
-    };
-
-    // 角度を細かく刻んで実際の弧長(道のり)の累積テーブルを作る。
-    // 単純に角度を等分するだけだと、角丸長方形の直線部分と角の部分で
-    // 駅同士の間隔が大きくばらついてしまうため、弧長ベースで等間隔に並べる。
-    const SAMPLES = 3600;
-    const sampleAngles = [];
-    const samplePoints = [];
-    const cumLength = [0];
-    for (let k = 0; k <= SAMPLES; k++) {
-      const a = (k / SAMPLES) * Math.PI * 2;
-      sampleAngles.push(a);
-      samplePoints.push(curvePoint(a));
-      if (k > 0) {
-        const dx = samplePoints[k].x - samplePoints[k - 1].x;
-        const dy = samplePoints[k].y - samplePoints[k - 1].y;
-        cumLength.push(cumLength[k - 1] + Math.sqrt(dx * dx + dy * dy));
-      }
-    }
-    const totalLength = cumLength[SAMPLES];
-
-    const angleAtArcLength = (s) => {
-      s = ((s % totalLength) + totalLength) % totalLength;
-      let lo = 0;
-      let hi = SAMPLES;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (cumLength[mid] < s) lo = mid + 1;
-        else hi = mid;
-      }
-      const idx = Math.max(1, lo);
-      const s0 = cumLength[idx - 1];
-      const s1 = cumLength[idx];
-      const t = s1 > s0 ? (s - s0) / (s1 - s0) : 0;
-      return sampleAngles[idx - 1] + t * (sampleAngles[idx] - sampleAngles[idx - 1]);
-    };
-
-    const refArcLength = cumLength[SAMPLES / 4]; // angle = π/2(品川を最下部に)
-
-    const pointAt = (i) => {
-      const s = refArcLength - ((i - shinagawaIndex) / n) * totalLength;
-      const angle = angleAtArcLength(s);
-      const p = curvePoint(angle);
-      return { x: centerX + p.x, y: centerY + p.y };
-    };
-
-    const points = STATIONS.map((_, i) => pointAt(i));
 
     // 「高さh・幅h*ASPECT」のボタンを全駅に置いたとき重なりが出ないかを判定
-    const ASPECT = 2.0; // 横長の比率(幅/高さ)
     const countOverlaps = (h) => {
       const w = h * ASPECT;
+      const pts = buildPoints(h);
       let overlaps = 0;
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
-          const dx = Math.abs(points[i].x - points[j].x);
-          const dy = Math.abs(points[i].y - points[j].y);
+          const dx = Math.abs(pts[i].x - pts[j].x);
+          const dy = Math.abs(pts[i].y - pts[j].y);
           if (w - dx > 0 && h - dy > 0) overlaps++;
         }
       }
@@ -150,6 +118,7 @@ export class StageSelectScene extends Phaser.Scene {
     }
     const buttonHeight = Phaser.Math.Clamp(lo * 0.96, 20, 200);
     const buttonWidth = buttonHeight * ASPECT;
+    const points = buildPoints(buttonHeight);
 
     STATIONS.forEach((station, i) => {
       const { x: bx, y: by } = points[i];
@@ -163,9 +132,14 @@ export class StageSelectScene extends Phaser.Scene {
         .setInteractive();
 
       const nameFontSize = buttonHeight < 45 ? '16px' : '20px';
-      this.add
+      const nameText = this.add
         .text(bx, by - buttonHeight * 0.22, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
         .setOrigin(0.5);
+      // 「高輪ゲートウェイ」のような長い駅名がボタン幅からはみ出さないよう縮小する
+      const maxNameWidth = buttonWidth * 0.92;
+      if (nameText.width > maxNameWidth) {
+        nameText.setScale(maxNameWidth / nameText.width);
+      }
 
       const stars = Math.max(1, Math.round(((rank + 1) / 10) * 5));
       this.add
