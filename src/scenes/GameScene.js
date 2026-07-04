@@ -23,6 +23,8 @@ export class GameScene extends Phaser.Scene {
     this.load.image('enemyA', '/assets/basic.png');
     this.load.image('enemyB', '/assets/tank.png');
     this.load.image('enemyC', '/assets/attacker.png');
+    this.load.image('playerBase', '/assets/k1.png');
+    this.load.image('enemyBase', '/assets/k2.png');
   }
 
   create(data = {}) {
@@ -32,7 +34,9 @@ export class GameScene extends Phaser.Scene {
     this.save = loadSave();
     this.computePlayerMultipliers();
 
-    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => this.chromaKeyWhite(key));
+    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC', 'playerBase', 'enemyBase'].forEach((key) =>
+      this.chromaKeyWhite(key)
+    );
 
     const width = this.scale.width;
     const height = this.scale.height;
@@ -89,17 +93,17 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(1);
 
-    // 拠点
-    this.playerBase = this.add.rectangle(this.playerBaseX, this.laneY, 50, 80, 0x4477ff);
-    this.enemyBase = this.add.rectangle(this.enemyBaseX, this.laneY, 50, 80, 0xaa2222);
+    // 拠点(わんぱくの庭/てきの砦)
+    this.playerBase = this.add.image(this.playerBaseX, this.laneY, 'playerBase').setDisplaySize(130, 71);
+    this.enemyBase = this.add.image(this.enemyBaseX, this.laneY, 'enemyBase').setDisplaySize(130, 71);
     this.add
-      .text(this.playerBaseX, this.laneY - 60, '自城', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .text(this.playerBaseX, this.laneY - 60, '本拠地', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
       .setOrigin(0.5);
     this.add
-      .text(this.enemyBaseX, this.laneY - 60, '敵城', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .text(this.enemyBaseX, this.laneY - 60, '敵拠点', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
       .setOrigin(0.5);
 
-    // 城のHPゲージ(それぞれの城の近くに表示)
+    // 拠点のHPゲージ(それぞれの拠点の近くに表示)
     this.playerHpGauge = this.createGaugeBar(this.playerBaseX, this.laneY - 95, 150, 20);
     this.enemyHpGauge = this.createGaugeBar(this.enemyBaseX, this.laneY - 95, 150, 20);
     this.playerHpText = this.add
