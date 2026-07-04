@@ -178,6 +178,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   chromaKeyWhite(key) {
+    // restart 時にテクスチャは使い回されるので、処理済みなら再適用しない
+    if (this.textures.get(key).chromaKeyed) return;
     const source = this.textures.get(key).getSourceImage();
     const canvas = document.createElement('canvas');
     canvas.width = source.width;
@@ -196,7 +198,8 @@ export class GameScene extends Phaser.Scene {
     }
     ctx.putImageData(imgData, 0, 0);
     this.textures.remove(key);
-    this.textures.addCanvas(key, canvas);
+    const newTexture = this.textures.addCanvas(key, canvas);
+    newTexture.chromaKeyed = true;
   }
 
   createUnitButtons() {
