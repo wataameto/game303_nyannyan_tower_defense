@@ -34,9 +34,9 @@ export class GameScene extends Phaser.Scene {
     this.save = loadSave();
     this.computePlayerMultipliers();
 
-    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC', 'playerBase', 'enemyBase'].forEach((key) =>
-      this.chromaKeyWhite(key)
-    );
+    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => this.chromaKeyWhite(key));
+    // 拠点画像は背景が薄いグレー(白より少し暗い)なので、しきい値を下げて透過させる
+    ['playerBase', 'enemyBase'].forEach((key) => this.chromaKeyWhite(key, 208, 188));
 
     const width = this.scale.width;
     const height = this.scale.height;
@@ -93,27 +93,31 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(1);
 
-    // 拠点(わんぱくの庭/てきの砦)
-    this.playerBase = this.add.image(this.playerBaseX, this.laneY, 'playerBase').setDisplaySize(130, 71);
-    this.enemyBase = this.add.image(this.enemyBaseX, this.laneY, 'enemyBase').setDisplaySize(130, 71);
+    // 拠点(わんぱくの庭/てきの砦)。枠からはみ出すくらい大きく表示する
+    const baseImgY = this.laneY - 5;
+    this.playerBase = this.add.image(this.playerBaseX, baseImgY, 'playerBase').setDisplaySize(240, 131).setDepth(2);
+    this.enemyBase = this.add.image(this.enemyBaseX, baseImgY, 'enemyBase').setDisplaySize(240, 131).setDepth(2);
     this.add
-      .text(this.playerBaseX, this.laneY - 60, '本拠地', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
-      .setOrigin(0.5);
+      .text(this.playerBaseX, this.laneY - 95, '本拠地', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(2);
     this.add
-      .text(this.enemyBaseX, this.laneY - 60, '敵拠点', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
-      .setOrigin(0.5);
+      .text(this.enemyBaseX, this.laneY - 95, '敵拠点', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(2);
 
-    // 拠点のHPゲージ(それぞれの拠点の近くに表示)
-    this.playerHpGauge = this.createGaugeBar(this.playerBaseX, this.laneY - 95, 150, 20);
-    this.enemyHpGauge = this.createGaugeBar(this.enemyBaseX, this.laneY - 95, 150, 20);
+    // 拠点のHPゲージ(それぞれの拠点の下に表示)
+    const gaugeY = this.laneY + 85;
+    this.playerHpGauge = this.createGaugeBar(this.playerBaseX, gaugeY, 150, 20);
+    this.enemyHpGauge = this.createGaugeBar(this.enemyBaseX, gaugeY, 150, 20);
     this.playerHpText = this.add
-      .text(this.playerBaseX, this.laneY - 95, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
+      .text(this.playerBaseX, gaugeY, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(3);
     this.enemyHpText = this.add
-      .text(this.enemyBaseX, this.laneY - 95, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
+      .text(this.enemyBaseX, gaugeY, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(3);
 
     this.createUnitButtons();
 
@@ -229,7 +233,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  chromaKeyWhite(key) {
+  chromaKeyWhite(key, fullThreshold = 245, partialThreshold = 225) {
     // restart 時にテクスチャは使い回されるので、処理済みなら再適用しない
     if (this.textures.get(key).chromaKeyed) return;
     const source = this.textures.get(key).getSourceImage();
@@ -240,12 +244,13 @@ export class GameScene extends Phaser.Scene {
     ctx.drawImage(source, 0, 0);
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = imgData.data;
+    const fadeRange = fullThreshold - partialThreshold;
     for (let i = 0; i < d.length; i += 4) {
       const minc = Math.min(d[i], d[i + 1], d[i + 2]);
-      if (minc > 245) {
+      if (minc > fullThreshold) {
         d[i + 3] = 0;
-      } else if (minc > 225) {
-        d[i + 3] = Math.round((d[i + 3] * (245 - minc)) / 20);
+      } else if (minc > partialThreshold) {
+        d[i + 3] = Math.round((d[i + 3] * (fullThreshold - minc)) / fadeRange);
       }
     }
     ctx.putImageData(imgData, 0, 0);
