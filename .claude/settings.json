@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_console_messages",
+      "mcp__playwright__browser_wait_for",
+      "Bash(claude mcp list*)",
+      "Bash(node --check *)",
+      "mcp__claude-in-chrome__tabs_context_mcp"
+    ]
+  }
+}

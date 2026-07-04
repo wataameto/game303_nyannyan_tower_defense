@@ -2,10 +2,10 @@ import Phaser from 'phaser';
 import { CAT_UNITS, ENEMY_UNITS } from '../units.js';
 import { Unit } from '../entities/Unit.js';
 import { SFX } from '../sfx.js';
+import { STATIONS, getStageDifficulty } from '../stations.js';
 
 const PLAYER_BASE_HP = 1000;
 const ENEMY_BASE_HP = 800;
-const STAGE_NAME = '渋谷区';
 const FONT_FAMILY = '"Kosugi Maru", sans-serif';
 
 export class GameScene extends Phaser.Scene {
@@ -23,7 +23,11 @@ export class GameScene extends Phaser.Scene {
     this.load.image('enemyC', '/assets/attacker.png');
   }
 
-  create() {
+  create(data = {}) {
+    this.stationIndex = data.stationIndex ?? 0;
+    this.stationName = STATIONS[this.stationIndex].name;
+    this.difficulty = getStageDifficulty(this.stationIndex);
+
     ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => this.chromaKeyWhite(key));
 
     const width = this.scale.width;
@@ -43,7 +47,8 @@ export class GameScene extends Phaser.Scene {
     this.playerHp = PLAYER_BASE_HP;
     this.enemyHp = ENEMY_BASE_HP;
     this.enemySpawnTimer = 0;
-    this.enemySpawnInterval = 4500;
+    this.enemySpawnInterval = 4500 * this.difficulty.spawnIntervalMultiplier;
+    this.enemySpawnFloor = Math.round(1800 * this.difficulty.spawnFloorMultiplier);
     this.elapsed = 0;
     this.gameOver = false;
     this.kills = 0;
@@ -59,7 +64,7 @@ export class GameScene extends Phaser.Scene {
 
     this.add.rectangle(width / 2, this.laneY, laneWidth + 140, 200, 0xdedede).setDepth(-1);
     this.add
-      .text(width / 2, 20, `${STAGE_NAME} 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
+      .text(width / 2, 20, `${this.stationName}駅 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
       .setOrigin(0.5, 0);
     this.statsText = this.add
       .text(width / 2, 62, '', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#333' })
@@ -114,9 +119,24 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(11)
       .setVisible(false);
-    this.restartButton.on('pointerdown', () => this.scene.restart());
+    this.restartButton.on('pointerdown', () => this.scene.start('GameScene', { stationIndex: this.stationIndex }));
     this.restartButton.on('pointerover', () => this.restartButton.setFillStyle(0xeeeeee));
     this.restartButton.on('pointerout', () => this.restartButton.setFillStyle(0xffffff));
+
+    this.stageSelectButton = this.add
+      .rectangle(width / 2, this.laneY + 80, 240, 64, 0xffffff)
+      .setStrokeStyle(2, 0x000000)
+      .setDepth(10)
+      .setVisible(false)
+      .setInteractive();
+    this.stageSelectText = this.add
+      .text(width / 2, this.laneY + 80, 'ステージ選択に戻る', { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#000' })
+      .setOrigin(0.5)
+      .setDepth(11)
+      .setVisible(false);
+    this.stageSelectButton.on('pointerdown', () => this.scene.start('StageSelectScene'));
+    this.stageSelectButton.on('pointerover', () => this.stageSelectButton.setFillStyle(0xeeeeee));
+    this.stageSelectButton.on('pointerout', () => this.stageSelectButton.setFillStyle(0xffffff));
 
     this.pauseButton = this.add
       .rectangle(100, 115, 150, 44, 0xffffff)
@@ -291,6 +311,12 @@ export class GameScene extends Phaser.Scene {
     this.playerUnits.push(unit);
   }
 
+  getScaledEnemyData(key) {
+    const base = ENEMY_UNITS[key];
+    const mult = this.difficulty.enemyStatMultiplier;
+    return { ...base, hp: Math.round(base.hp * mult), attack: Math.round(base.attack * mult) };
+  }
+
   spawnEnemy() {
     let key = 'grunt';
     if (this.elapsed > 15000 && Math.random() < 0.3) {
@@ -299,7 +325,7 @@ export class GameScene extends Phaser.Scene {
     if (this.elapsed > 30000 && Math.random() < 0.35) {
       key = 'brute';
     }
-    const data = ENEMY_UNITS[key];
+    const data = this.getScaledEnemyData(key);
     const unit = new Unit(this, {
       x: this.enemyBaseX + 40,
       y: this.laneY,
@@ -345,9 +371,11 @@ export class GameScene extends Phaser.Scene {
 
   endGame(won) {
     this.gameOver = true;
-    this.messageText.setText(won ? `${STAGE_NAME} 制覇!` : 'ゲームオーバー');
+    this.messageText.setText(won ? `${this.stationName} 制覇!` : 'ゲームオーバー');
     this.restartButton.setVisible(true);
     this.restartText.setVisible(true);
+    this.stageSelectButton.setVisible(true);
+    this.stageSelectText.setVisible(true);
     if (won) {
       this.sfx.victory();
     } else {
@@ -379,7 +407,7 @@ export class GameScene extends Phaser.Scene {
     if (this.enemySpawnTimer >= this.enemySpawnInterval) {
       this.enemySpawnTimer = 0;
       this.spawnEnemy();
-      this.enemySpawnInterval = Math.max(1800, this.enemySpawnInterval - 50);
+      this.enemySpawnInterval = Math.max(this.enemySpawnFloor, this.enemySpawnInterval - 50);
     }
 
     // ユニット更新

@@ -2,6 +2,7 @@ node_modules
 dist
 .DS_Store
 .playwright-mcp/
+.claude/settings.local.json
 nyannyan-*.png
 /1.png
 /2.png
