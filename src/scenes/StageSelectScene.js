@@ -74,18 +74,24 @@ export class StageSelectScene extends Phaser.Scene {
       ];
       const vertexIndices = vertexDefs.map((v) => findStationIndex(v.name));
       const pts = new Array(n);
+      // 斜め区間のカーブ具合。大きいほど頂点(品川・駒込)寄りの駅が横に広がらず、
+      // 頂点の真上に乗るように縦方向の差だけで表現される。
+      const DIAGONAL_X_EASE = 2.5;
       vertexDefs.forEach((seg, k) => {
         const startIdx = vertexIndices[k];
         const endIdx = vertexIndices[(k + 1) % vertexDefs.length];
         const startPos = seg.pos;
         const endPos = vertexDefs[(k + 1) % vertexDefs.length].pos;
         pts[startIdx] = { x: centerX + startPos.x, y: centerY + startPos.y };
+        const isDiagonal = startPos.x !== endPos.x;
+        const startIsPeak = startPos.x === 0;
         const interior = [];
         for (let i = (startIdx + 1) % n; i !== endIdx; i = (i + 1) % n) interior.push(i);
         interior.forEach((stationIdx, i) => {
           const t = (i + 1) / (interior.length + 1);
+          const tx = !isDiagonal ? t : startIsPeak ? Math.pow(t, DIAGONAL_X_EASE) : 1 - Math.pow(1 - t, DIAGONAL_X_EASE);
           pts[stationIdx] = {
-            x: centerX + startPos.x + (endPos.x - startPos.x) * t,
+            x: centerX + startPos.x + (endPos.x - startPos.x) * tx,
             y: centerY + startPos.y + (endPos.y - startPos.y) * t,
           };
         });
