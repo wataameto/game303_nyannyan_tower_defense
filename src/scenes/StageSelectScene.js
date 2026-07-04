@@ -46,15 +46,19 @@ export class StageSelectScene extends Phaser.Scene {
     const bottomMargin = 30;
     const sideMargin = 50;
     const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
-    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.7), 80, 10000);
+    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.85), 80, 10000);
     const n = STATIONS.length;
     const shinagawaIndex = STATIONS.findIndex((s) => s.name === '品川');
     const minRadius = Math.min(radiusX, radiusY);
-    const maxButtonSize = 2 * minRadius * Math.sin(Math.PI / n) * 0.85;
-    const buttonSize = Phaser.Math.Clamp(maxButtonSize, 34, 72);
+    // 上下の頂点付近は左右方向の実間隔(radiusX×角度)が一番詰まるので、それを基準に横幅の上限を決める
+    const poleSpacingX = radiusX * ((2 * Math.PI) / n);
+    const maxButtonHeight = 2 * minRadius * Math.sin(Math.PI / n) * 0.65;
+    const buttonHeight = Phaser.Math.Clamp(maxButtonHeight, 34, 60);
+    const buttonWidth = Phaser.Math.Clamp(Math.min(buttonHeight * 1.6, poleSpacingX * 0.85), 34, 90);
 
     STATIONS.forEach((station, i) => {
-      const angle = ((i - shinagawaIndex) / n) * Math.PI * 2 + Math.PI / 2;
+      // 実際の地理順(index増加)が地図上で反時計回りになるよう、角度は差分を反転させる
+      const angle = ((shinagawaIndex - i) / n) * Math.PI * 2 + Math.PI / 2;
       const bx = centerX + radiusX * Math.cos(angle);
       const by = centerY + radiusY * Math.sin(angle);
 
@@ -62,23 +66,23 @@ export class StageSelectScene extends Phaser.Scene {
       const clears = save.clears[String(i)] || 0;
 
       const bg = this.add
-        .rectangle(bx, by, buttonSize, buttonSize, 0xffffff)
+        .rectangle(bx, by, buttonWidth, buttonHeight, 0xffffff)
         .setStrokeStyle(2, 0x000000)
         .setInteractive();
 
-      const nameFontSize = buttonSize < 50 ? '12px' : '15px';
+      const nameFontSize = buttonHeight < 45 ? '16px' : '20px';
       this.add
-        .text(bx, by - buttonSize * 0.22, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
+        .text(bx, by - buttonHeight * 0.22, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
         .setOrigin(0.5);
 
       const stars = Math.max(1, Math.round(((rank + 1) / 10) * 5));
       this.add
-        .text(bx, by + buttonSize * 0.24, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '11px', color: '#e08a00' })
+        .text(bx, by + buttonHeight * 0.28, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '11px', color: '#e08a00' })
         .setOrigin(0.5);
 
       if (clears > 0) {
         this.add
-          .text(bx + buttonSize / 2 - 2, by - buttonSize / 2 + 2, `×${clears}`, {
+          .text(bx + buttonWidth / 2 - 2, by - buttonHeight / 2 + 2, `×${clears}`, {
             fontFamily: FONT_FAMILY,
             fontSize: '11px',
             color: '#006600',
