@@ -52,7 +52,7 @@ export class StageSelectScene extends Phaser.Scene {
     const bottomMargin = 30;
     const sideMargin = 50;
     const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
-    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.9), 80, 10000);
+    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.65), 80, 10000);
     const n = STATIONS.length;
     const findStationIndex = (name) => STATIONS.findIndex((s) => s.name === name);
 
@@ -75,7 +75,7 @@ export class StageSelectScene extends Phaser.Scene {
       const vertexIndices = vertexDefs.map((v) => findStationIndex(v.name));
       const pts = new Array(n);
       // 斜め区間で頂点(品川・駒込)寄りの駅を少しだけ頂点の真上寄りにする(弱め)
-      const DIAGONAL_X_EASE = 1.4;
+      const DIAGONAL_X_EASE = 2.0;
       vertexDefs.forEach((seg, k) => {
         const startIdx = vertexIndices[k];
         const endIdx = vertexIndices[(k + 1) % vertexDefs.length];
