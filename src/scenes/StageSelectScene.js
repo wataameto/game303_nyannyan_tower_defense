@@ -49,8 +49,11 @@ export class StageSelectScene extends Phaser.Scene {
     const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.9), 80, 10000);
     const n = STATIONS.length;
     const shinagawaIndex = STATIONS.findIndex((s) => s.name === '品川');
-    // 角の丸みの半径。小さいほど上下の直線部分が短く、左右の直線部分が長い「角丸長方形」になる
-    const cornerRadius = Math.min(radiusX, radiusY) * 0.22;
+    // 角の丸みの半径。小さいほど上下の直線部分が短く、左右の直線部分が長い「角丸長方形」になる。
+    // 六角形(頂点を尖らせる)も試したが、尖った頂点の両側で駅同士がかえって接近してしまい、
+    // 実測で安全に取れる最大サイズが角丸長方形より小さくなったため不採用。角丸みは実測で
+    // 一番間隔を稼げた0.07に設定。
+    const cornerRadius = Math.min(radiusX, radiusY) * 0.07;
 
     // 角丸長方形の符号付き距離関数(SDF)。0が輪郭線。
     const sdRoundedRect = (x, y) => {
