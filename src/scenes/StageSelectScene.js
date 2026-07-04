@@ -31,11 +31,11 @@ export class StageSelectScene extends Phaser.Scene {
     invButton.on('pointerover', () => invButton.setFillStyle(0xeeeeee));
     invButton.on('pointerout', () => invButton.setFillStyle(0xffffff));
 
-    // ちからゲージ(右上)
+    // わんこパワーゲージ(右上)
     const gauge = this.createGaugeBar(width - 160, 95, 240, 28);
     this.drawGaugeFill(gauge, save.power / POWER_VISUAL_CAP, 0xffcc33);
     this.add
-      .text(width - 160, 95, `ちから: ${save.power}`, { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .text(width - 160, 95, `わんこパワー: ${save.power}`, { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
       .setOrigin(0.5)
       .setDepth(1);
 
