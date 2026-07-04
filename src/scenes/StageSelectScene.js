@@ -155,17 +155,18 @@ export class StageSelectScene extends Phaser.Scene {
         nameText.setScale(maxNameWidth / nameText.width);
       }
 
-      const stars = Math.max(1, Math.round(((rank + 1) / 10) * 5));
+      const stars = Math.max(1, Math.round(((rank + 1) / 10) * 8));
       this.add
-        .text(bx, by + buttonHeight * 0.28, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '11px', color: '#e08a00' })
+        .text(bx, by + buttonHeight * 0.28, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '10px', color: '#e08a00' })
         .setOrigin(0.5);
 
       if (clears > 0) {
         this.add
           .text(bx + buttonWidth / 2 - 2, by - buttonHeight / 2 + 2, `×${clears}`, {
             fontFamily: FONT_FAMILY,
-            fontSize: '11px',
+            fontSize: '18px',
             color: '#006600',
+            fontStyle: 'bold',
           })
           .setOrigin(1, 0);
       }
