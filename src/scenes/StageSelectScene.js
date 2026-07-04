@@ -155,7 +155,7 @@ export class StageSelectScene extends Phaser.Scene {
         nameText.setScale(maxNameWidth / nameText.width);
       }
 
-      const stars = Math.max(1, Math.round(((rank + 1) / 10) * 8));
+      const stars = rank + 1; // rankは0〜7の8段階なので、そのまま★1〜8に対応させる
       this.add
         .text(bx, by + buttonHeight * 0.28, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '10px', color: '#e08a00' })
         .setOrigin(0.5);
