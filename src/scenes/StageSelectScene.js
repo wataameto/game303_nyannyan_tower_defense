@@ -16,41 +16,47 @@ export class StageSelectScene extends Phaser.Scene {
     const save = loadSave();
 
     this.add
-      .text(width / 2, 20, '山手線制覇 ステージ選択', { fontFamily: FONT_FAMILY, fontSize: '30px', color: '#000' })
+      .text(width / 2, 20, '山手線制覇 ステージ選択', { fontFamily: FONT_FAMILY, fontSize: '36px', color: '#000' })
       .setOrigin(0.5, 0);
 
     // そうびボタン(左上)
     const invButton = this.add
-      .rectangle(90, 90, 150, 50, 0xffffff)
+      .rectangle(100, 95, 170, 56, 0xffffff)
       .setStrokeStyle(2, 0x000000)
       .setInteractive();
     this.add
-      .text(90, 90, '🎒 そうび', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .text(100, 95, '🎒 そうび', { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#000' })
       .setOrigin(0.5);
     invButton.on('pointerdown', () => this.scene.start('InventoryScene'));
     invButton.on('pointerover', () => invButton.setFillStyle(0xeeeeee));
     invButton.on('pointerout', () => invButton.setFillStyle(0xffffff));
 
     // ちからゲージ(右上)
-    const gauge = this.createGaugeBar(width - 150, 90, 220, 24);
+    const gauge = this.createGaugeBar(width - 160, 95, 240, 28);
     this.drawGaugeFill(gauge, save.power / POWER_VISUAL_CAP, 0xffcc33);
     this.add
-      .text(width - 150, 90, `ちから: ${save.power}`, { fontFamily: FONT_FAMILY, fontSize: '16px', color: '#000' })
+      .text(width - 160, 95, `ちから: ${save.power}`, { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
       .setOrigin(0.5)
       .setDepth(1);
 
-    // 円形に30駅を配置(実際の山手線のループをイメージ)
+    // 縦に細長い楕円状に30駅を配置(実際の山手線のループをイメージ)。品川(index 24)が最下部にくるよう回転
     const centerX = width / 2;
-    const centerY = height / 2 + 30;
-    const radius = Math.min(width, height) * 0.36;
+    const centerY = height / 2 + 40;
+    const topMargin = 150;
+    const bottomMargin = 30;
+    const sideMargin = 50;
+    const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
+    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.7), 80, 10000);
     const n = STATIONS.length;
-    const maxButtonSize = 2 * radius * Math.sin(Math.PI / n) * 0.85;
-    const buttonSize = Phaser.Math.Clamp(maxButtonSize, 30, 66);
+    const shinagawaIndex = STATIONS.findIndex((s) => s.name === '品川');
+    const minRadius = Math.min(radiusX, radiusY);
+    const maxButtonSize = 2 * minRadius * Math.sin(Math.PI / n) * 0.85;
+    const buttonSize = Phaser.Math.Clamp(maxButtonSize, 34, 72);
 
     STATIONS.forEach((station, i) => {
-      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
-      const bx = centerX + radius * Math.cos(angle);
-      const by = centerY + radius * Math.sin(angle);
+      const angle = ((i - shinagawaIndex) / n) * Math.PI * 2 + Math.PI / 2;
+      const bx = centerX + radiusX * Math.cos(angle);
+      const by = centerY + radiusY * Math.sin(angle);
 
       const rank = getStageDifficulty(i).rank;
       const clears = save.clears[String(i)] || 0;
@@ -60,21 +66,21 @@ export class StageSelectScene extends Phaser.Scene {
         .setStrokeStyle(2, 0x000000)
         .setInteractive();
 
-      const nameFontSize = buttonSize < 45 ? '9px' : '12px';
+      const nameFontSize = buttonSize < 50 ? '12px' : '15px';
       this.add
         .text(bx, by - buttonSize * 0.22, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
         .setOrigin(0.5);
 
       const stars = Math.max(1, Math.round(((rank + 1) / 10) * 5));
       this.add
-        .text(bx, by + buttonSize * 0.22, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '8px', color: '#e08a00' })
+        .text(bx, by + buttonSize * 0.24, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '11px', color: '#e08a00' })
         .setOrigin(0.5);
 
       if (clears > 0) {
         this.add
           .text(bx + buttonSize / 2 - 2, by - buttonSize / 2 + 2, `×${clears}`, {
             fontFamily: FONT_FAMILY,
-            fontSize: '9px',
+            fontSize: '11px',
             color: '#006600',
           })
           .setOrigin(1, 0);
