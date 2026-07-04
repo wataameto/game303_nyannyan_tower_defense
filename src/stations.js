@@ -25,7 +25,7 @@ export const STATIONS = [
   { name: '恵比寿', rank: 4 },
   { name: '目黒', rank: 3 },
   { name: '五反田', rank: 4 },
-  { name: '大崎', rank: 5 },
+  { name: '大崎', rank: 4 },
   { name: '品川', rank: 6 },
   { name: '高輪ゲートウェイ', rank: 0 },
   { name: '田町', rank: 2 },
