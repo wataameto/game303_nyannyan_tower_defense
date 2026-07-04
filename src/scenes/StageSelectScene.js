@@ -120,15 +120,29 @@ export class StageSelectScene extends Phaser.Scene {
     const buttonWidth = buttonHeight * ASPECT;
     const points = buildPoints(buttonHeight);
 
+    // 山手線らしい路線カラーの線で駅を結ぶ(ボタンの背後に描画)
+    const ROUTE_COLOR = 0x9acd32;
+    const routeLine = this.add.graphics();
+    routeLine.lineStyle(6, ROUTE_COLOR, 1);
+    routeLine.beginPath();
+    points.forEach((p, i) => (i === 0 ? routeLine.moveTo(p.x, p.y) : routeLine.lineTo(p.x, p.y)));
+    routeLine.closePath();
+    routeLine.strokePath();
+
+    // 頂点駅(品川・駒込)は起点/終点として少し目立たせる
+    const terminalNames = ['品川', '駒込'];
+
     STATIONS.forEach((station, i) => {
       const { x: bx, y: by } = points[i];
 
       const rank = getStageDifficulty(i).rank;
       const clears = save.clears[String(i)] || 0;
+      const isTerminal = terminalNames.includes(station.name);
+      const baseColor = clears > 0 ? 0xe9f7e3 : 0xffffff;
 
       const bg = this.add
-        .rectangle(bx, by, buttonWidth, buttonHeight, 0xffffff)
-        .setStrokeStyle(2, 0x000000)
+        .rectangle(bx, by, buttonWidth, buttonHeight, baseColor)
+        .setStrokeStyle(isTerminal ? 3 : 2, isTerminal ? 0xdd8800 : 0x000000)
         .setInteractive();
 
       const nameFontSize = buttonHeight < 45 ? '16px' : '20px';
@@ -158,7 +172,7 @@ export class StageSelectScene extends Phaser.Scene {
 
       bg.on('pointerdown', () => this.scene.start('GameScene', { stationIndex: i }));
       bg.on('pointerover', () => bg.setFillStyle(0xeeeeee));
-      bg.on('pointerout', () => bg.setFillStyle(0xffffff));
+      bg.on('pointerout', () => bg.setFillStyle(baseColor));
     });
   }
 
