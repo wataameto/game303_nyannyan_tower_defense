@@ -3,6 +3,8 @@ import { CAT_UNITS, ENEMY_UNITS } from '../units.js';
 import { Unit } from '../entities/Unit.js';
 import { SFX } from '../sfx.js';
 import { STATIONS, getStageDifficulty } from '../stations.js';
+import { loadSave, saveSave } from '../save.js';
+import { rollItemDrop, getItemById } from '../items.js';
 
 const PLAYER_BASE_HP = 1000;
 const ENEMY_BASE_HP = 800;
@@ -27,6 +29,8 @@ export class GameScene extends Phaser.Scene {
     this.stationIndex = data.stationIndex ?? 0;
     this.stationName = STATIONS[this.stationIndex].name;
     this.difficulty = getStageDifficulty(this.stationIndex);
+    this.save = loadSave();
+    this.computePlayerMultipliers();
 
     ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => this.chromaKeyWhite(key));
 
@@ -293,14 +297,40 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  computePlayerMultipliers() {
+    const POWER_SCALE = 0.0015; // power1000で+150%
+    let hpBonus = 0;
+    let atkBonus = 0;
+    for (const instanceId of this.save.equipped) {
+      if (!instanceId) continue;
+      const entry = this.save.inventory.find((e) => e.instanceId === instanceId);
+      const item = entry && getItemById(entry.itemId);
+      if (!item) continue;
+      hpBonus += item.hpBonusPct;
+      atkBonus += item.attackBonusPct;
+    }
+    this.playerHpMultiplier = 1 + this.save.power * POWER_SCALE + hpBonus;
+    this.playerAttackMultiplier = 1 + this.save.power * POWER_SCALE + atkBonus;
+  }
+
+  getScaledPlayerData(key) {
+    const base = CAT_UNITS[key];
+    return {
+      ...base,
+      hp: Math.round(base.hp * this.playerHpMultiplier),
+      attack: Math.round(base.attack * this.playerAttackMultiplier),
+    };
+  }
+
   deployUnit(key) {
     if (this.gameOver || this.paused) return;
-    const data = CAT_UNITS[key];
-    if (this.money < data.cost) return;
+    const cost = CAT_UNITS[key].cost;
+    if (this.money < cost) return;
     if (this.cooldowns[key] > 0) return;
-    this.money -= data.cost;
-    this.cooldowns[key] = data.cooldown || 0;
+    this.money -= cost;
+    this.cooldowns[key] = CAT_UNITS[key].cooldown || 0;
     this.sfx.deploy();
+    const data = this.getScaledPlayerData(key);
     const unit = new Unit(this, {
       x: this.playerBaseX - 40,
       y: this.laneY,
@@ -377,6 +407,28 @@ export class GameScene extends Phaser.Scene {
     this.stageSelectButton.setVisible(true);
     this.stageSelectText.setVisible(true);
     if (won) {
+      const rank = this.difficulty.rank;
+      const priorClears = this.save.clears[String(this.stationIndex)] || 0;
+      const baseGain = Math.round(10 * Math.pow(1.35, rank));
+      const gain = Math.max(1, Math.round(baseGain * Math.pow(0.5, priorClears)));
+      this.save.power += gain;
+      this.save.clears[String(this.stationIndex)] = priorClears + 1;
+
+      const drop = rollItemDrop();
+      this.save.inventory.push(drop);
+      saveSave(this.save);
+
+      const droppedItem = getItemById(drop.itemId);
+      const width = this.scale.width;
+      this.add
+        .text(width / 2, this.laneY - 130, `+${gain} ちから   ${droppedItem.name} を手に入れた!`, {
+          fontFamily: FONT_FAMILY,
+          fontSize: '22px',
+          color: '#006600',
+        })
+        .setOrigin(0.5)
+        .setDepth(10);
+
       this.sfx.victory();
     } else {
       this.sfx.gameOver();
