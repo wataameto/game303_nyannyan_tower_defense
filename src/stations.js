@@ -34,15 +34,17 @@ export const STATIONS = [
   { name: '有楽町', rank: 4 },
 ];
 
-const GROWTH_FACTOR = Math.pow(50, 1 / 7); // ≈2.024 (rank7で約50倍になる)
+const MAX_MULTIPLIER = 50; // rank7(最高)で約50倍になる
+const CURVE_POW = 2; // 大きいほど低ランクが緩く、高ランク付近だけ急に強くなる
 
 export function getStageDifficultyForRank(rank) {
   const t = rank / 7;
+  const tCurved = Math.pow(t, CURVE_POW); // 雑魚は弱いまま、ラスボス付近だけ急上昇するカーブ
   return {
     rank,
-    enemyStatMultiplier: Math.pow(GROWTH_FACTOR, rank),
-    spawnIntervalMultiplier: 1 - t * 0.55,
-    spawnFloorMultiplier: 1 - t * 0.45,
+    enemyStatMultiplier: Math.pow(MAX_MULTIPLIER, tCurved),
+    spawnIntervalMultiplier: 1 - tCurved * 0.55,
+    spawnFloorMultiplier: 1 - tCurved * 0.45,
   };
 }
 
