@@ -52,7 +52,6 @@ export class StageSelectScene extends Phaser.Scene {
     const bottomMargin = 30;
     const sideMargin = 50;
     const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
-    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.65), 80, 10000);
     const n = STATIONS.length;
     const findStationIndex = (name) => STATIONS.findIndex((s) => s.name === name);
 
@@ -60,10 +59,17 @@ export class StageSelectScene extends Phaser.Scene {
     // まっすぐ区間(12駅・間隔11個)の駅間隔を「ボタン高さ×この倍率」に固定し、隙間を詰める。
     const TIGHT_FACTOR = 1.12;
     const STRAIGHT_GAPS = 11;
+    // 斜め区間(品川⇄田町等)は隣同士をX方向に1/3ほど重ね、Y方向は少しだけ隙間をあけて隣接させる。
+    const OVERLAP_FRACTION = 1 / 3;
+    const GAP_Y_RATIO = 1.15;
+    const DIAGONAL_STEPS = 2; // 頂点(品川・駒込)から肩(直線区間の始点)までの駅数分の段差
 
-    // ボタン高さhを与えると、まっすぐ区間の駅間隔がh基準でタイトになるように頂点を配置する
+    // ボタン高さhを与えると、斜め区間はX方向1/3重ね・Y方向は少し隙間で隣接、
+    // まっすぐ区間はh基準でタイトになるように頂点を配置する
     const buildPoints = (h) => {
-      const shoulderY = Phaser.Math.Clamp((h * TIGHT_FACTOR * STRAIGHT_GAPS) / 2, 10, radiusY * 0.9);
+      const buttonWidth = h * ASPECT;
+      const radiusX = buttonWidth * (1 - OVERLAP_FRACTION) * DIAGONAL_STEPS;
+      const shoulderY = radiusY - h * GAP_Y_RATIO * DIAGONAL_STEPS;
       const vertexDefs = [
         { name: '品川', pos: { x: 0, y: radiusY } },
         { name: '田町', pos: { x: radiusX, y: shoulderY } },
@@ -74,23 +80,18 @@ export class StageSelectScene extends Phaser.Scene {
       ];
       const vertexIndices = vertexDefs.map((v) => findStationIndex(v.name));
       const pts = new Array(n);
-      // 斜め区間で頂点(品川・駒込)寄りの駅を少しだけ頂点の真上寄りにする(弱め)
-      const DIAGONAL_X_EASE = 2.0;
       vertexDefs.forEach((seg, k) => {
         const startIdx = vertexIndices[k];
         const endIdx = vertexIndices[(k + 1) % vertexDefs.length];
         const startPos = seg.pos;
         const endPos = vertexDefs[(k + 1) % vertexDefs.length].pos;
         pts[startIdx] = { x: centerX + startPos.x, y: centerY + startPos.y };
-        const isDiagonal = startPos.x !== endPos.x;
-        const startIsPeak = startPos.x === 0;
         const interior = [];
         for (let i = (startIdx + 1) % n; i !== endIdx; i = (i + 1) % n) interior.push(i);
         interior.forEach((stationIdx, i) => {
           const t = (i + 1) / (interior.length + 1);
-          const tx = !isDiagonal ? t : startIsPeak ? Math.pow(t, DIAGONAL_X_EASE) : 1 - Math.pow(1 - t, DIAGONAL_X_EASE);
           pts[stationIdx] = {
-            x: centerX + startPos.x + (endPos.x - startPos.x) * tx,
+            x: centerX + startPos.x + (endPos.x - startPos.x) * t,
             y: centerY + startPos.y + (endPos.y - startPos.y) * t,
           };
         });
@@ -114,8 +115,11 @@ export class StageSelectScene extends Phaser.Scene {
     };
 
     // 二分探索で「重ならない最大の高さ」を求め、安全マージンとして少しだけ控える
+    // (斜め区間のradiusXが画面幅に収まる範囲、shoulderYが正の範囲にも収める)
+    const hMaxByWidth = (width / 2 - sideMargin) / (ASPECT * (1 - OVERLAP_FRACTION) * DIAGONAL_STEPS);
+    const hMaxByHeight = (radiusY - 10) / (GAP_Y_RATIO * DIAGONAL_STEPS);
     let lo = 10;
-    let hi = 200;
+    let hi = Math.min(200, hMaxByWidth, hMaxByHeight);
     for (let iter = 0; iter < 30; iter++) {
       const mid = (lo + hi) / 2;
       if (countOverlaps(mid) === 0) lo = mid;
