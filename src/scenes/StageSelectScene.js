@@ -39,28 +39,50 @@ export class StageSelectScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
-    // 縦に細長い楕円状に30駅を配置(実際の山手線のループをイメージ)。品川(index 24)が最下部にくるよう回転
+    // 角丸長方形(スーパー楕円)状に30駅を配置(実際の山手線のループをイメージ)。品川(index 24)が最下部にくるよう回転
     const centerX = width / 2;
     const centerY = height / 2 + 40;
     const topMargin = 150;
     const bottomMargin = 30;
     const sideMargin = 50;
     const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
-    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.85), 80, 10000);
+    const radiusX = Phaser.Math.Clamp(Math.min((width - sideMargin * 2) / 2, radiusY * 0.9), 80, 10000);
     const n = STATIONS.length;
     const shinagawaIndex = STATIONS.findIndex((s) => s.name === '品川');
-    const minRadius = Math.min(radiusX, radiusY);
-    // 上下の頂点付近は左右方向の実間隔(radiusX×角度)が一番詰まるので、それを基準に横幅の上限を決める
-    const poleSpacingX = radiusX * ((2 * Math.PI) / n);
-    const maxButtonHeight = 2 * minRadius * Math.sin(Math.PI / n) * 0.65;
-    const buttonHeight = Phaser.Math.Clamp(maxButtonHeight, 34, 60);
-    const buttonWidth = Phaser.Math.Clamp(Math.min(buttonHeight * 1.6, poleSpacingX * 0.85), 34, 90);
+    const SHAPE_EXP = 2.5; // 2で正楕円、大きいほど角丸長方形に近づく(大きすぎると駅間隔が詰まる場所が出るため2.5に調整)
+
+    const pointAt = (i) => {
+      const angle = ((shinagawaIndex - i) / n) * Math.PI * 2 + Math.PI / 2;
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const x = centerX + Math.sign(c) * Math.pow(Math.abs(c), 2 / SHAPE_EXP) * radiusX;
+      const y = centerY + Math.sign(s) * Math.pow(Math.abs(s), 2 / SHAPE_EXP) * radiusY;
+      return { x, y };
+    };
+
+    const points = STATIONS.map((_, i) => pointAt(i));
+
+    // 実際に隣接する駅同士の最小距離を求めて、それを基準にボタンサイズを安全に決める
+    let minDist = Infinity;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const dx = points[i].x - points[j].x;
+        const dy = points[i].y - points[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < minDist) minDist = dist;
+      }
+    }
+    const ASPECT = 2.0; // 横長の比率(幅/高さ)
+    const safeHalfDiagonal = (minDist / 2) * 0.9;
+    const buttonHeight = Phaser.Math.Clamp(
+      (safeHalfDiagonal * 2) / Math.sqrt(1 + ASPECT * ASPECT),
+      20,
+      56
+    );
+    const buttonWidth = Phaser.Math.Clamp(buttonHeight * ASPECT, 26, 110);
 
     STATIONS.forEach((station, i) => {
-      // 実際の地理順(index増加)が地図上で反時計回りになるよう、角度は差分を反転させる
-      const angle = ((shinagawaIndex - i) / n) * Math.PI * 2 + Math.PI / 2;
-      const bx = centerX + radiusX * Math.cos(angle);
-      const by = centerY + radiusY * Math.sin(angle);
+      const { x: bx, y: by } = points[i];
 
       const rank = getStageDifficulty(i).rank;
       const clears = save.clears[String(i)] || 0;
