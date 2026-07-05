@@ -82,6 +82,10 @@ export class Unit {
     return this.sprite ? this.sprite.x : this.circle.x;
   }
 
+  get y() {
+    return this.sprite ? this.sprite.y : this.circle.y;
+  }
+
   set x(value) {
     if (this.sprite) {
       this.sprite.x = value;
@@ -97,23 +101,77 @@ export class Unit {
     this.hp -= amount;
     const ratio = Math.max(this.hp / this.maxHp, 0);
     this.drawHpFill(ratio);
+    this.spawnDamagePop(amount);
+    this.spawnHitSpark();
     if (this.hp <= 0 && !this.dead) {
       this.die();
     }
   }
 
+  // ダメージ量が上に浮きながらフェードして消える数字ポップ
+  spawnDamagePop(amount) {
+    const text = this.scene.add
+      .text(this.x, this.hpBarY - 6, `-${Math.round(amount)}`, {
+        fontFamily: '"Kosugi Maru", sans-serif',
+        fontSize: '16px',
+        color: '#ff3b3b',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setDepth(20);
+    this.scene.tweens.add({
+      targets: text,
+      y: text.y - 32,
+      alpha: 0,
+      duration: 600,
+      ease: 'Cubic.easeOut',
+      onComplete: () => text.destroy(),
+    });
+  }
+
+  // 命中時にパッと散る簡易ヒットエフェクト
+  spawnHitSpark() {
+    const spark = this.scene.add.text(this.x, this.y - 10, '✨', { fontSize: '18px' }).setOrigin(0.5).setDepth(19);
+    this.scene.tweens.add({
+      targets: spark,
+      scale: 1.7,
+      alpha: 0,
+      duration: 220,
+      ease: 'Cubic.easeOut',
+      onComplete: () => spark.destroy(),
+    });
+  }
+
   die() {
     this.dead = true;
     this.scene.sfx.death();
-    if (this.sprite) {
-      this.scene.tweens.killTweensOf(this.sprite);
-      this.sprite.destroy();
-    } else {
-      this.circle.destroy();
-      this.label.destroy();
-    }
     this.hpBarBg.destroy();
     this.hpBarFill.destroy();
+    // 吹き飛びながらフェードして消える死亡演出
+    if (this.sprite) {
+      this.scene.tweens.killTweensOf(this.sprite);
+      this.scene.tweens.add({
+        targets: this.sprite,
+        angle: this.direction > 0 ? -110 : 110,
+        y: this.sprite.y - 36,
+        alpha: 0,
+        duration: 380,
+        ease: 'Cubic.easeIn',
+        onComplete: () => this.sprite.destroy(),
+      });
+    } else {
+      this.scene.tweens.add({
+        targets: [this.circle, this.label],
+        y: '-=36',
+        alpha: 0,
+        duration: 380,
+        ease: 'Cubic.easeIn',
+        onComplete: () => {
+          this.circle.destroy();
+          this.label.destroy();
+        },
+      });
+    }
   }
 
   punch() {
