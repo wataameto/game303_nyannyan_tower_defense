@@ -38,65 +38,68 @@ export class StageSelectScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
-    // 6角形状に30駅を配置(実際の山手線のループをイメージ)。品川を下の頂点、駒込を上の頂点にし、
-    // 品川⇄田町(下のとんがり、高輪ゲートウェイを経由)、
-    // 田町⇄西日暮里(右まっすぐ、浜松町・新橋・有楽町・東京・神田・秋葉原・御徒町・上野・鶯谷・日暮里を経由)、
-    // 西日暮里⇄駒込(上のとんがり、田端を経由)、
-    // 駒込⇄大塚(上のとんがり、巣鴨を経由)、
-    // 大塚⇄五反田(左まっすぐ、池袋・目白・高田馬場・新大久保・新宿・代々木・原宿・渋谷・恵比寿・目黒を経由)、
-    // 五反田⇄品川(下のとんがり、大崎を経由)、の6区間で一周する。
+    // 角丸長方形の輪っかに30駅を配置(実際の山手線のループをイメージ)。
+    // 上の辺:巣鴨・駒込・田端の3駅、下の辺:大崎・品川・高輪ゲートウェイの3駅が横並びで、
+    // 駒込・品川はそれぞれ左右両方のまっすぐ区間に1/3だけ重なる形でつなぐ。
+    // 右まっすぐ:田端⇄高輪ゲートウェイ(西日暮里・日暮里・鶯谷・上野・御徒町・秋葉原・神田・東京・有楽町・新橋・浜松町・田町を経由)、
+    // 左まっすぐ:巣鴨⇄大崎(大塚・池袋・目白・高田馬場・新大久保・新宿・代々木・原宿・渋谷・恵比寿・目黒・五反田を経由)。
     const centerX = width / 2;
     const centerY = height / 2 + 40;
     const topMargin = 150;
     const bottomMargin = 30;
     const sideMargin = 50;
-    const radiusY = Phaser.Math.Clamp((height - topMargin - bottomMargin) / 2, 100, 10000);
     const n = STATIONS.length;
     const findStationIndex = (name) => STATIONS.findIndex((s) => s.name === name);
 
-    const ASPECT = 6.0; // ボタンの横長比率(幅/高さ)。以前の2倍。
-    // まっすぐ区間(12駅・間隔11個)の駅間隔を「ボタン高さ×この倍率」に固定し、隙間を詰める。
+    const ASPECT = 6.0; // ボタンの横長比率(幅/高さ)。
+    // まっすぐ区間(14駅・間隔13個)の駅間隔を「ボタン高さ×この倍率」に固定し、隙間を詰める。
     const TIGHT_FACTOR = 1.12;
-    const STRAIGHT_GAPS = 11;
-    // 斜め区間(品川⇄田町等)は隣同士をX方向に1/3ほど重ね、Y方向は少しだけ隙間をあけて隣接させる。
+    const STRAIGHT_GAPS = 13;
+    // 上下の辺は隣同士(駒込⇄田端・駒込⇄巣鴨・品川⇄高輪ゲートウェイ・品川⇄大崎)をX方向に1/3だけ重ねる。
     const OVERLAP_FRACTION = 1 / 3;
-    const GAP_Y_RATIO = 1.15;
-    const DIAGONAL_STEPS = 2; // 頂点(品川・駒込)から肩(直線区間の始点)までの駅数分の段差
 
-    // ボタン高さhを与えると、斜め区間はX方向1/3重ね・Y方向は少し隙間で隣接、
-    // まっすぐ区間はh基準でタイトになるように頂点を配置する
+    // ボタン高さhを与えると、上下の辺はX方向1/3重ね、左右のまっすぐ区間はh基準でタイトになるように配置する
     const buildPoints = (h) => {
       const buttonWidth = h * ASPECT;
-      const radiusX = buttonWidth * (1 - OVERLAP_FRACTION) * DIAGONAL_STEPS;
-      const shoulderY = radiusY - h * GAP_Y_RATIO * DIAGONAL_STEPS;
-      const vertexDefs = [
-        { name: '品川', pos: { x: 0, y: radiusY } },
-        { name: '田町', pos: { x: radiusX, y: shoulderY } },
-        { name: '西日暮里', pos: { x: radiusX, y: -shoulderY } },
-        { name: '駒込', pos: { x: 0, y: -radiusY } },
-        { name: '大塚', pos: { x: -radiusX, y: -shoulderY } },
-        { name: '五反田', pos: { x: -radiusX, y: shoulderY } },
-      ];
-      const vertexIndices = vertexDefs.map((v) => findStationIndex(v.name));
+      const radiusX = buttonWidth * (1 - OVERLAP_FRACTION);
+      const radiusY = (h * TIGHT_FACTOR * STRAIGHT_GAPS) / 2;
       const pts = new Array(n);
-      vertexDefs.forEach((seg, k) => {
-        const startIdx = vertexIndices[k];
-        const endIdx = vertexIndices[(k + 1) % vertexDefs.length];
-        const startPos = seg.pos;
-        const endPos = vertexDefs[(k + 1) % vertexDefs.length].pos;
-        pts[startIdx] = { x: centerX + startPos.x, y: centerY + startPos.y };
+      const idx = (name) => findStationIndex(name);
+
+      pts[idx('巣鴨')] = { x: centerX - radiusX, y: centerY - radiusY };
+      pts[idx('駒込')] = { x: centerX, y: centerY - radiusY };
+      pts[idx('田端')] = { x: centerX + radiusX, y: centerY - radiusY };
+      pts[idx('大崎')] = { x: centerX - radiusX, y: centerY + radiusY };
+      pts[idx('品川')] = { x: centerX, y: centerY + radiusY };
+      pts[idx('高輪ゲートウェイ')] = { x: centerX + radiusX, y: centerY + radiusY };
+
+      const fillStraight = (fromName, toName, x) => {
+        const fromIdx = idx(fromName);
+        const toIdx = idx(toName);
+        const y0 = pts[fromIdx].y;
+        const y1 = pts[toIdx].y;
         const interior = [];
-        for (let i = (startIdx + 1) % n; i !== endIdx; i = (i + 1) % n) interior.push(i);
+        for (let i = (fromIdx + 1) % n; i !== toIdx; i = (i + 1) % n) interior.push(i);
         interior.forEach((stationIdx, i) => {
           const t = (i + 1) / (interior.length + 1);
-          pts[stationIdx] = {
-            x: centerX + startPos.x + (endPos.x - startPos.x) * t,
-            y: centerY + startPos.y + (endPos.y - startPos.y) * t,
-          };
+          pts[stationIdx] = { x: centerX + x, y: y0 + (y1 - y0) * t };
         });
-      });
+      };
+      fillStraight('高輪ゲートウェイ', '田端', radiusX);
+      fillStraight('巣鴨', '大崎', -radiusX);
+
       return pts;
     };
+
+    // 上下の辺で意図的に1/3重ねているペアは重なり判定から除外する
+    const intentionalOverlapPairs = new Set(
+      [
+        ['品川', '高輪ゲートウェイ'],
+        ['品川', '大崎'],
+        ['駒込', '田端'],
+        ['駒込', '巣鴨'],
+      ].map(([a, b]) => [findStationIndex(a), findStationIndex(b)].sort((x, y) => x - y).join(','))
+    );
 
     // 「高さh・幅h*ASPECT」のボタンを全駅に置いたとき重なりが出ないかを判定
     const countOverlaps = (h) => {
@@ -105,6 +108,7 @@ export class StageSelectScene extends Phaser.Scene {
       let overlaps = 0;
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
+          if (intentionalOverlapPairs.has(`${i},${j}`)) continue;
           const dx = Math.abs(pts[i].x - pts[j].x);
           const dy = Math.abs(pts[i].y - pts[j].y);
           if (w - dx > 0 && h - dy > 0) overlaps++;
@@ -114,9 +118,9 @@ export class StageSelectScene extends Phaser.Scene {
     };
 
     // 二分探索で「重ならない最大の高さ」を求め、安全マージンとして少しだけ控える
-    // (斜め区間のradiusXが画面幅に収まる範囲、shoulderYが正の範囲にも収める)
-    const hMaxByWidth = (width / 2 - sideMargin) / (ASPECT * (1 - OVERLAP_FRACTION) * DIAGONAL_STEPS);
-    const hMaxByHeight = (radiusY - 10) / (GAP_Y_RATIO * DIAGONAL_STEPS);
+    // (radiusXが画面幅に、radiusYが画面高さに収まる範囲にも収める)
+    const hMaxByWidth = (width / 2 - sideMargin) / (ASPECT * (1 - OVERLAP_FRACTION));
+    const hMaxByHeight = (height - topMargin - bottomMargin) / TIGHT_FACTOR / STRAIGHT_GAPS;
     let lo = 10;
     let hi = Math.min(200, hMaxByWidth, hMaxByHeight);
     for (let iter = 0; iter < 30; iter++) {
