@@ -30,7 +30,7 @@ Everything lives in a single active Phaser scene (`src/scenes/GameScene.js`), wh
 There's no physics-based collision — `GameScene.update()` each frame calls `findTarget()` for every unit (nearest live opponent ahead of it, within `-30`px tolerance behind), and either:
 - moves the unit toward the opponent's base if no target is in range, or
 - lets the unit's own `update()` fire its attack once `attackRange` is satisfied, or
-- deals base damage directly (`this.enemyHp -=` / `this.playerHp -=`) once a unit gets within a fixed distance of the opposing base (currently `130`px), bypassing `Unit` entirely.
+- deals base damage directly (`this.enemyHp -=` / `this.playerHp -=`) once a unit gets within a fixed distance of the opposing base (currently `260`px), bypassing `Unit` entirely.
 
 Base positions (`playerBaseX`/`enemyBaseX`) and the lane's vertical center (`laneY`) are computed once in `create()` from `this.scale.width/height` — the game is meant to fill the window (see `main.js`'s `Phaser.Scale.FIT` + `window.innerWidth/innerHeight` sizing), so UI layout throughout `GameScene` (buttons, gauges, HUD) is computed relative to these rather than hardcoded.
 

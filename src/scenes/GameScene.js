@@ -362,7 +362,7 @@ export class GameScene extends Phaser.Scene {
     this.sfx.deploy();
     const data = this.getScaledPlayerData(key);
     const unit = new Unit(this, {
-      x: this.playerBaseX - 40,
+      x: this.playerBaseX - 250,
       y: this.laneY,
       data,
       team: 'player',
@@ -387,7 +387,7 @@ export class GameScene extends Phaser.Scene {
     }
     const data = this.getScaledEnemyData(key);
     const unit = new Unit(this, {
-      x: this.enemyBaseX + 40,
+      x: this.enemyBaseX + 250,
       y: this.laneY,
       data,
       team: 'enemy',
@@ -496,7 +496,7 @@ export class GameScene extends Phaser.Scene {
     for (const unit of this.playerUnits) {
       if (unit.dead) continue;
       const target = this.findTarget(unit);
-      if (!target && unit.x <= this.enemyBaseX + 130) {
+      if (!target && unit.x <= this.enemyBaseX + 260) {
         this.enemyHp -= (unit.data.attack * delta) / 1000;
       } else {
         unit.update(delta, target);
@@ -505,7 +505,7 @@ export class GameScene extends Phaser.Scene {
     for (const unit of this.enemyUnits) {
       if (unit.dead) continue;
       const target = this.findTarget(unit);
-      if (!target && unit.x >= this.playerBaseX - 130) {
+      if (!target && unit.x >= this.playerBaseX - 260) {
         this.playerHp -= (unit.data.attack * delta) / 1000;
       } else {
         unit.update(delta, target);
