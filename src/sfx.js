@@ -99,27 +99,32 @@ export class SFX {
     if (this.themePlaying) return;
     this.themePlaying = true;
 
-    // 呼び込みくん風: 短く弾むフレーズをひたすら繰り返すコミカルテーマ(ゆったり低め)
-    const noteDuration = 0.22;
-    const gap = 0.02;
-    const step = noteDuration + gap;
-    // "いらっしゃい いらっしゃい らっしゃい らっしゃい" のような跳ねるリズム
+    // ほのぼの散歩風のオリジナルチップチューン。
+    // メロディ(矩形波)+ベース(三角波)+軽いハイハット(クリック)の3声ループ。
+    const step = 0.21; // 8分音符(約143BPM)
+    const N = {
+      C3: 130.81, E3: 164.81, F3: 174.61, G3: 196.0, A2: 110.0,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0, C6: 1046.5,
+    };
+    // 明るく上って、ゆったり降りて解決する2フレーズ(0は休符)
     const melody = [
-      98.0, 98.0, 82.41, 98.0, 0,
-      98.0, 98.0, 82.41, 98.0, 0,
-      110.0, 98.0, 82.41, 73.42, 65.41, 0, 0,
+      N.E5, N.G5, N.A5, N.G5, N.E5, N.G5, N.C6, N.A5,
+      N.G5, N.E5, N.D5, N.E5, N.G5, 0, N.E5, 0,
+      N.D5, N.F5, N.G5, N.F5, N.D5, N.F5, N.A5, N.G5,
+      N.F5, N.D5, N.C5, N.D5, N.C5, 0, 0, 0,
     ];
-    const clickBeats = [0, 1, 5, 6, 10];
+    // 4ステップ(2拍)ごとのベースライン C-G-Am-Em / F-C-G-G
+    const bass = [N.C3, N.G3, N.A2, N.E3, N.F3, N.C3, N.G3, N.G3];
 
     const scheduleLoop = () => {
       if (!this.themePlaying) return;
-      let t = 0;
       melody.forEach((freq, i) => {
-        if (freq > 0) this.tone(freq, noteDuration, 'square', t, 0.035);
-        if (clickBeats.includes(i)) this.click(t, 0.02);
-        t += step;
+        const t = i * step;
+        if (freq > 0) this.tone(freq, step * 0.9, 'square', t, 0.03);
+        if (i % 4 === 0) this.tone(bass[i / 4], step * 3.6, 'triangle', t, 0.06);
+        if (i % 2 === 0) this.click(t, 0.012);
       });
-      const totalDuration = t;
+      const totalDuration = melody.length * step;
       this.themeTimeout = setTimeout(scheduleLoop, totalDuration * 1000);
     };
     scheduleLoop();

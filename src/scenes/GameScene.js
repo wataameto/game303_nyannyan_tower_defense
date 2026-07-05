@@ -428,6 +428,7 @@ export class GameScene extends Phaser.Scene {
 
   endGame(won) {
     this.gameOver = true;
+    this.sfx.stopTheme(); // BGMを止めてから勝利/敗北ジングルだけを鳴らす
     this.messageText.setText(won ? `${this.stationName} 制覇!` : 'ゲームオーバー');
     this.restartButton.setVisible(true);
     this.restartText.setVisible(true);
