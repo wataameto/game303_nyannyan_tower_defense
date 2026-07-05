@@ -58,6 +58,13 @@ export const CAT_UNITS = {
   },
 };
 
+// わんこパワーを消費したユニットの「とっくん」(恒久強化)の設定。
+// レベル1が初期状態、1レベルごとにHP・攻撃力+10%。MAX_LEVELで頭打ち。
+export const MAX_UNIT_LEVEL = 10;
+export const unitLevelBonus = (level) => (Math.min(level, MAX_UNIT_LEVEL) - 1) * 0.1;
+// レベルLからL+1へのコスト(わんこパワー)。ユニット自身の出撃コストに比例し、レベルが上がるほど急増する。
+export const unitLevelUpCost = (key, level) => Math.round(CAT_UNITS[key].cost * 4 * Math.pow(1.6, level - 1));
+
 // rank6以上の駅にだけ現れる固有ボス。ENEMY_UNITS には入れず通常抽選から除外する。
 export const BOSS_UNIT = {
   key: 'boss',

@@ -7,6 +7,7 @@ export function getDefaultSave() {
     clears: {}, // { [stationIndex: string]: number }
     inventory: [], // [{ instanceId, itemId, obtainedAt }]
     equipped: [null, null, null], // 3スロット、instanceId or null
+    unitLevels: {}, // { [unitKey: string]: number } 未設定は1扱い
   };
 }
 
@@ -21,6 +22,7 @@ export function loadSave() {
       clears: { ...parsed.clears },
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
       equipped: Array.isArray(parsed.equipped) && parsed.equipped.length === 3 ? parsed.equipped : [null, null, null],
+      unitLevels: parsed.unitLevels && typeof parsed.unitLevels === 'object' ? { ...parsed.unitLevels } : {},
     };
   } catch (e) {
     return getDefaultSave();

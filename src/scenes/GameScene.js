@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { CAT_UNITS, ENEMY_UNITS, BOSS_UNIT } from '../units.js';
+import { CAT_UNITS, ENEMY_UNITS, BOSS_UNIT, unitLevelBonus } from '../units.js';
 import { Unit } from '../entities/Unit.js';
 import { SFX } from '../sfx.js';
 import { STATIONS, getStageDifficulty } from '../stations.js';
 import { loadSave, saveSave } from '../save.js';
 import { rollItemDrop, getItemById } from '../items.js';
 import { drawRoundedButton, BUTTON_FILL, BUTTON_FILL_HOVER } from '../ui.js';
+import { chromaKeyWhite } from '../textures.js';
 
 const PLAYER_BASE_HP = 1000;
 const ENEMY_BASE_HP = 800;
@@ -35,9 +36,9 @@ export class GameScene extends Phaser.Scene {
     this.save = loadSave();
     this.computePlayerMultipliers();
 
-    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => this.chromaKeyWhite(key));
+    ['dog1', 'dog2', 'dog3', 'dog4', 'enemyA', 'enemyB', 'enemyC'].forEach((key) => chromaKeyWhite(this, key));
     // 拠点画像は背景が薄いグレー(白より少し暗い)なので、しきい値を下げて透過させる
-    ['playerBase', 'enemyBase'].forEach((key) => this.chromaKeyWhite(key, 208, 188));
+    ['playerBase', 'enemyBase'].forEach((key) => chromaKeyWhite(this, key, 208, 188));
 
     const width = this.scale.width;
     const height = this.scale.height;
@@ -222,31 +223,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  chromaKeyWhite(key, fullThreshold = 245, partialThreshold = 225) {
-    // restart 時にテクスチャは使い回されるので、処理済みなら再適用しない
-    if (this.textures.get(key).chromaKeyed) return;
-    const source = this.textures.get(key).getSourceImage();
-    const canvas = document.createElement('canvas');
-    canvas.width = source.width;
-    canvas.height = source.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(source, 0, 0);
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const d = imgData.data;
-    const fadeRange = fullThreshold - partialThreshold;
-    for (let i = 0; i < d.length; i += 4) {
-      const minc = Math.min(d[i], d[i + 1], d[i + 2]);
-      if (minc > fullThreshold) {
-        d[i + 3] = 0;
-      } else if (minc > partialThreshold) {
-        d[i + 3] = Math.round((d[i + 3] * (fullThreshold - minc)) / fadeRange);
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-    this.textures.remove(key);
-    const newTexture = this.textures.addCanvas(key, canvas);
-    newTexture.chromaKeyed = true;
-  }
 
   createUnitButtons() {
     const keys = Object.keys(CAT_UNITS);
@@ -310,7 +286,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   computePlayerMultipliers() {
-    const POWER_SCALE = 0.0015; // power1000で+150%
+    // わんこパワーの受動ボーナスは控えめにし(power1000で+50%)、
+    // 恒久強化は「とっくん」(unitLevels、ユニットごとに消費)を主役にする
+    const POWER_SCALE = 0.0005;
     let hpBonus = 0;
     let atkBonus = 0;
     for (const instanceId of this.save.equipped) {
@@ -327,10 +305,11 @@ export class GameScene extends Phaser.Scene {
 
   getScaledPlayerData(key) {
     const base = CAT_UNITS[key];
+    const levelBonus = unitLevelBonus(this.save.unitLevels[key] || 1);
     return {
       ...base,
-      hp: Math.round(base.hp * this.playerHpMultiplier),
-      attack: Math.round(base.attack * this.playerAttackMultiplier),
+      hp: Math.round(base.hp * (this.playerHpMultiplier + levelBonus)),
+      attack: Math.round(base.attack * (this.playerAttackMultiplier + levelBonus)),
     };
   }
 
