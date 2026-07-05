@@ -58,6 +58,23 @@ export const CAT_UNITS = {
   },
 };
 
+// rank6以上の駅にだけ現れる固有ボス。ENEMY_UNITS には入れず通常抽選から除外する。
+export const BOSS_UNIT = {
+  key: 'boss',
+  name: 'ぬしリス',
+  emoji: '🐿️',
+  texture: 'enemyB',
+  hp: 600,
+  attack: 25,
+  attackRange: 130,
+  attackInterval: 1600,
+  speed: 12,
+  color: 0xcc4444,
+  reward: 300,
+  sizeScale: 2.2,
+  tint: 0xff9999,
+};
+
 export const ENEMY_UNITS = {
   grunt: {
     key: 'grunt',

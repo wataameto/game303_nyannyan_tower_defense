@@ -10,11 +10,16 @@ export class Unit {
     this.attackCooldown = 0;
     this.dead = false;
 
+    // sizeScale > 1 のユニットは中心を上げ、足元を通常ユニット(laneY+95)に揃える
+    const sizeScale = data.sizeScale || 1;
+    y -= 95 * (sizeScale - 1);
+
     if (data.texture) {
       this.sprite = scene.add.sprite(x, y, data.texture);
       const source = this.sprite.texture.getSourceImage();
-      const fitScale = 190 / Math.max(source.width, source.height);
+      const fitScale = (190 / Math.max(source.width, source.height)) * sizeScale;
       this.sprite.setScale(fitScale);
+      if (data.tint) this.sprite.setTint(data.tint);
       if (this.direction > 0) this.sprite.setFlipX(true);
       this.baseScaleX = this.sprite.scaleX;
       this.baseScaleY = this.sprite.scaleY;
@@ -39,7 +44,7 @@ export class Unit {
       this.circle = scene.add.circle(x, y, 18, data.color).setStrokeStyle(2, 0x000000);
       this.label = scene.add.text(x, y, data.emoji, { fontSize: '20px' }).setOrigin(0.5);
     }
-    this.hpBarY = data.texture ? y - 105 : y - 26;
+    this.hpBarY = data.texture ? y - 105 * sizeScale : y - 26;
     this.hpBarWidth = 44;
     this.hpBarHeight = 10;
 

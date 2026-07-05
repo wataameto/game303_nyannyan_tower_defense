@@ -63,6 +63,12 @@ export class SFX {
     this.slide(320, 80, 0.3, 'sawtooth', 0, 0.15);
   }
 
+  bossAppear() {
+    this.slide(200, 60, 0.5, 'sawtooth', 0, 0.25);
+    this.slide(150, 45, 0.5, 'sawtooth', 0.45, 0.25);
+    this.tone(55, 0.7, 'square', 0.9, 0.3);
+  }
+
   gameOver() {
     const notes = [392, 370, 349, 330, 294];
     notes.forEach((f, i) => this.tone(f, 0.35, 'sawtooth', i * 0.3, 0.2));

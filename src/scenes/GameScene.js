@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CAT_UNITS, ENEMY_UNITS } from '../units.js';
+import { CAT_UNITS, ENEMY_UNITS, BOSS_UNIT } from '../units.js';
 import { Unit } from '../entities/Unit.js';
 import { SFX } from '../sfx.js';
 import { STATIONS, getStageDifficulty } from '../stations.js';
@@ -61,6 +61,7 @@ export class GameScene extends Phaser.Scene {
     this.elapsed = 0;
     this.gameOver = false;
     this.kills = 0;
+    this.bossSpawned = false;
 
     this.playerUnits = [];
     this.enemyUnits = [];
@@ -359,11 +360,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnEnemy() {
+    // rankが高い駅ほど強敵の出現が早く・多くなる
+    const rank = this.difficulty.rank;
     let key = 'grunt';
-    if (this.elapsed > 15000 && Math.random() < 0.3) {
+    if (this.elapsed > 15000 - rank * (10000 / 7) && Math.random() < 0.15 + rank * 0.04) {
       key = 'swift';
     }
-    if (this.elapsed > 30000 && Math.random() < 0.35) {
+    if (this.elapsed > 30000 - rank * (18000 / 7) && Math.random() < 0.15 + rank * 0.05) {
       key = 'brute';
     }
     const data = this.getScaledEnemyData(key);
@@ -375,6 +378,38 @@ export class GameScene extends Phaser.Scene {
       laneY: this.laneY,
     });
     this.enemyUnits.push(unit);
+  }
+
+  spawnBoss() {
+    this.bossSpawned = true;
+    const mult = this.difficulty.enemyStatMultiplier;
+    const data = {
+      ...BOSS_UNIT,
+      hp: Math.round(BOSS_UNIT.hp * mult),
+      attack: Math.round(BOSS_UNIT.attack * mult),
+    };
+    const unit = new Unit(this, {
+      x: this.enemyBaseX + 250,
+      y: this.laneY,
+      data,
+      team: 'enemy',
+      laneY: this.laneY,
+    });
+    this.enemyUnits.push(unit);
+
+    this.cameras.main.shake(500, 0.008);
+    this.sfx.bossAppear();
+    this.showBattleMessage('ぬしが あらわれた!');
+  }
+
+  // 戦闘中の一時メッセージ。ゲーム終了メッセージ(messageText)を上書きしないよう2秒で消す
+  showBattleMessage(text) {
+    this.messageText.setText(text);
+    this.time.delayedCall(2000, () => {
+      if (!this.gameOver && this.messageText.text === text) {
+        this.messageText.setText('');
+      }
+    });
   }
 
   findTarget(unit) {
@@ -499,6 +534,9 @@ export class GameScene extends Phaser.Scene {
         unit.counted = true;
         this.money += unit.data.reward || 0;
         this.kills += 1;
+        if (unit.data.key === 'boss') {
+          this.showBattleMessage('ぬしを たおした!');
+        }
       }
     }
 
@@ -507,6 +545,11 @@ export class GameScene extends Phaser.Scene {
 
     this.updateHud();
     this.updateButtonStates();
+
+    // 高rank駅では敵拠点HPが半分を切った瞬間にぬしが1体だけ現れる
+    if (!this.bossSpawned && this.difficulty.rank >= 6 && this.enemyHp > 0 && this.enemyHp <= ENEMY_BASE_HP * 0.5) {
+      this.spawnBoss();
+    }
 
     if (this.enemyHp <= 0) {
       this.endGame(true);
