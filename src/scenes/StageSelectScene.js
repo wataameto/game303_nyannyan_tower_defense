@@ -58,19 +58,22 @@ export class StageSelectScene extends Phaser.Scene {
     // 上下の辺は隣同士(駒込⇄田端・駒込⇄巣鴨・品川⇄高輪ゲートウェイ・品川⇄大崎)をX方向に1/3だけ重ねる。
     const OVERLAP_FRACTION = 1 / 3;
 
-    // ボタン高さhを与えると、上下の辺はX方向1/3重ね、左右のまっすぐ区間はh基準でタイトになるように配置する
+    // ボタン高さhを与えると、駒込・品川はX方向だけ両隣の列に1/3重ね(Y方向はさらに外側に離す)、
+    // 左右のまっすぐ区間はh基準でタイトになるように配置する
+    const Y_GAP_RATIO = 1.05; // 駒込・品川をまっすぐ区間の端からY方向に離す量(ボタン高さ基準)
     const buildPoints = (h) => {
       const buttonWidth = h * ASPECT;
       const radiusX = buttonWidth * (1 - OVERLAP_FRACTION);
       const radiusY = (h * TIGHT_FACTOR * STRAIGHT_GAPS) / 2;
+      const yGap = h * Y_GAP_RATIO;
       const pts = new Array(n);
       const idx = (name) => findStationIndex(name);
 
       pts[idx('巣鴨')] = { x: centerX - radiusX, y: centerY - radiusY };
-      pts[idx('駒込')] = { x: centerX, y: centerY - radiusY };
+      pts[idx('駒込')] = { x: centerX, y: centerY - radiusY - yGap };
       pts[idx('田端')] = { x: centerX + radiusX, y: centerY - radiusY };
       pts[idx('大崎')] = { x: centerX - radiusX, y: centerY + radiusY };
-      pts[idx('品川')] = { x: centerX, y: centerY + radiusY };
+      pts[idx('品川')] = { x: centerX, y: centerY + radiusY + yGap };
       pts[idx('高輪ゲートウェイ')] = { x: centerX + radiusX, y: centerY + radiusY };
 
       const fillStraight = (fromName, toName, x) => {
@@ -120,7 +123,7 @@ export class StageSelectScene extends Phaser.Scene {
     // 二分探索で「重ならない最大の高さ」を求め、安全マージンとして少しだけ控える
     // (radiusXが画面幅に、radiusYが画面高さに収まる範囲にも収める)
     const hMaxByWidth = (width / 2 - sideMargin) / (ASPECT * (1 - OVERLAP_FRACTION));
-    const hMaxByHeight = (height - topMargin - bottomMargin) / TIGHT_FACTOR / STRAIGHT_GAPS;
+    const hMaxByHeight = (height - topMargin - bottomMargin) / 2 / ((TIGHT_FACTOR * STRAIGHT_GAPS) / 2 + Y_GAP_RATIO);
     let lo = 10;
     let hi = Math.min(200, hMaxByWidth, hMaxByHeight);
     for (let iter = 0; iter < 30; iter++) {
