@@ -5,6 +5,7 @@ import { SFX } from '../sfx.js';
 import { STATIONS, getStageDifficulty } from '../stations.js';
 import { loadSave, saveSave } from '../save.js';
 import { rollItemDrop, getItemById } from '../items.js';
+import { drawRoundedButton, BUTTON_FILL, BUTTON_FILL_HOVER } from '../ui.js';
 
 const PLAYER_BASE_HP = 1000;
 const ENEMY_BASE_HP = 800;
@@ -78,18 +79,14 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
 
     // プレイ中でもいつでも駅選択に戻れるボタン(左上)
-    const backButton = this.add
-      .rectangle(70, 26, 120, 40, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setDepth(10)
-      .setInteractive();
+    const backButton = drawRoundedButton(this, 70, 26, 120, 40, { depth: 10 });
     this.add
       .text(70, 26, '← 選択', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(11);
+      .setDepth(12);
     backButton.on('pointerdown', () => this.scene.start('StageSelectScene'));
-    backButton.on('pointerover', () => backButton.setFillStyle(0xeeeeee));
-    backButton.on('pointerout', () => backButton.setFillStyle(0xffffff));
+    backButton.on('pointerover', () => backButton.setFillStyle(BUTTON_FILL_HOVER));
+    backButton.on('pointerout', () => backButton.setFillStyle(BUTTON_FILL));
     this.statsText = this.add
       .text(width / 2, 62, '', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#333' })
       .setOrigin(0.5, 0)
@@ -140,65 +137,49 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(10);
 
-    this.restartButton = this.add
-      .rectangle(width / 2, this.laneY, 240, 64, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setDepth(10)
-      .setVisible(false)
-      .setInteractive();
+    this.restartButton = drawRoundedButton(this, width / 2, this.laneY, 240, 64, { depth: 10 });
+    this.restartButton.setVisible(false);
     this.restartText = this.add
       .text(width / 2, this.laneY, 'もう一度あそぶ', { fontFamily: FONT_FAMILY, fontSize: '24px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(11)
+      .setDepth(12)
       .setVisible(false);
     this.restartButton.on('pointerdown', () => this.scene.start('GameScene', { stationIndex: this.stationIndex }));
-    this.restartButton.on('pointerover', () => this.restartButton.setFillStyle(0xeeeeee));
-    this.restartButton.on('pointerout', () => this.restartButton.setFillStyle(0xffffff));
+    this.restartButton.on('pointerover', () => this.restartButton.setFillStyle(BUTTON_FILL_HOVER));
+    this.restartButton.on('pointerout', () => this.restartButton.setFillStyle(BUTTON_FILL));
 
-    this.stageSelectButton = this.add
-      .rectangle(width / 2, this.laneY + 80, 240, 64, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setDepth(10)
-      .setVisible(false)
-      .setInteractive();
+    this.stageSelectButton = drawRoundedButton(this, width / 2, this.laneY + 80, 240, 64, { depth: 10 });
+    this.stageSelectButton.setVisible(false);
     this.stageSelectText = this.add
       .text(width / 2, this.laneY + 80, 'ステージ選択に戻る', { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(11)
+      .setDepth(12)
       .setVisible(false);
     this.stageSelectButton.on('pointerdown', () => this.scene.start('StageSelectScene'));
-    this.stageSelectButton.on('pointerover', () => this.stageSelectButton.setFillStyle(0xeeeeee));
-    this.stageSelectButton.on('pointerout', () => this.stageSelectButton.setFillStyle(0xffffff));
+    this.stageSelectButton.on('pointerover', () => this.stageSelectButton.setFillStyle(BUTTON_FILL_HOVER));
+    this.stageSelectButton.on('pointerout', () => this.stageSelectButton.setFillStyle(BUTTON_FILL));
 
     const topButtonX = width - 100;
-    this.pauseButton = this.add
-      .rectangle(topButtonX, 115, 150, 44, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setDepth(5)
-      .setInteractive();
+    this.pauseButton = drawRoundedButton(this, topButtonX, 115, 150, 44, { depth: 5 });
     this.pauseText = this.add
       .text(topButtonX, 115, '⏸ 一時停止', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(6);
+      .setDepth(7);
     this.pauseButton.on('pointerdown', () => this.togglePause());
-    this.pauseButton.on('pointerover', () => this.pauseButton.setFillStyle(0xeeeeee));
-    this.pauseButton.on('pointerout', () => this.pauseButton.setFillStyle(0xffffff));
+    this.pauseButton.on('pointerover', () => this.pauseButton.setFillStyle(BUTTON_FILL_HOVER));
+    this.pauseButton.on('pointerout', () => this.pauseButton.setFillStyle(BUTTON_FILL));
 
-    this.muteButton = this.add
-      .rectangle(topButtonX, 170, 150, 44, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setDepth(5)
-      .setInteractive();
+    this.muteButton = drawRoundedButton(this, topButtonX, 170, 150, 44, { depth: 5 });
     this.muteText = this.add
       .text(topButtonX, 170, '🔊 音を消す', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
       .setOrigin(0.5)
-      .setDepth(6);
+      .setDepth(7);
     this.muteButton.on('pointerdown', () => {
       const muted = this.sfx.toggleMute();
       this.muteText.setText(muted ? '🔇 音を出す' : '🔊 音を消す');
     });
-    this.muteButton.on('pointerover', () => this.muteButton.setFillStyle(0xeeeeee));
-    this.muteButton.on('pointerout', () => this.muteButton.setFillStyle(0xffffff));
+    this.muteButton.on('pointerover', () => this.muteButton.setFillStyle(BUTTON_FILL_HOVER));
+    this.muteButton.on('pointerout', () => this.muteButton.setFillStyle(BUTTON_FILL));
 
     this.updateHud();
   }
@@ -278,7 +259,7 @@ export class GameScene extends Phaser.Scene {
     keys.forEach((key, i) => {
       const data = CAT_UNITS[key];
       const bx = width - margin - spacing / 2 - (keys.length - 1 - i) * spacing;
-      const bg = this.add.rectangle(bx, by, btnWidth, 100, 0xffffff).setStrokeStyle(3, 0x000000).setInteractive();
+      const bg = drawRoundedButton(this, bx, by, btnWidth, 100);
       if (data.texture) {
         this.add.image(bx - btnWidth / 2 + iconSize / 2 + 10, by, data.texture).setDisplaySize(iconSize, iconSize);
       }
@@ -302,8 +283,8 @@ export class GameScene extends Phaser.Scene {
         .setVisible(false);
 
       bg.on('pointerdown', () => this.deployUnit(key));
-      bg.on('pointerover', () => bg.setFillStyle(0xeeeeee));
-      bg.on('pointerout', () => bg.setFillStyle(0xffffff));
+      bg.on('pointerover', () => bg.setFillStyle(BUTTON_FILL_HOVER));
+      bg.on('pointerout', () => bg.setFillStyle(BUTTON_FILL));
 
       this.unitButtons[key] = { bg, overlay, cdText };
     });

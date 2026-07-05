@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { loadSave, saveSave } from '../save.js';
 import { getItemById, RARITY_COLOR } from '../items.js';
+import { drawRoundedButton, BUTTON_FILL, BUTTON_FILL_HOVER } from '../ui.js';
 
 const FONT_FAMILY = '"Kosugi Maru", sans-serif';
 
@@ -28,20 +29,18 @@ export class InventoryScene extends Phaser.Scene {
       const entry = instanceId ? this.save.inventory.find((e) => e.instanceId === instanceId) : null;
       const item = entry ? getItemById(entry.itemId) : null;
 
-      const strokeColor = item ? RARITY_COLOR[item.rarity] : 0x000000;
-      const bg = this.add
-        .rectangle(sx, slotY, 160, 80, 0xffffff)
-        .setStrokeStyle(3, strokeColor)
-        .setInteractive();
+      const strokeColor = item ? RARITY_COLOR[item.rarity] : 0xc98a54;
+      const bg = drawRoundedButton(this, sx, slotY, 160, 80, { strokeColor, strokeWidth: 3 });
       this.add
         .text(sx, slotY, item ? item.name : '空き', { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#000' })
+        .setDepth(2)
         .setOrigin(0.5);
 
       bg.on('pointerdown', () => {
         if (item) this.unequipSlot(slot);
       });
-      bg.on('pointerover', () => bg.setFillStyle(0xeeeeee));
-      bg.on('pointerout', () => bg.setFillStyle(0xffffff));
+      bg.on('pointerover', () => bg.setFillStyle(BUTTON_FILL_HOVER));
+      bg.on('pointerout', () => bg.setFillStyle(BUTTON_FILL));
     }
 
     // 所持アイテム一覧
@@ -64,12 +63,16 @@ export class InventoryScene extends Phaser.Scene {
       const equippedSlot = this.save.equipped.indexOf(entry.instanceId);
       const isEquipped = equippedSlot !== -1;
 
-      const bg = this.add
-        .rectangle(bx, by, cellW - 10, cellH - 10, isEquipped ? 0xdddddd : 0xffffff)
-        .setStrokeStyle(3, RARITY_COLOR[item.rarity])
-        .setInteractive();
+      const cellFill = isEquipped ? 0xe0dccf : BUTTON_FILL;
+      const cellFillHover = isEquipped ? 0xd4cfbd : BUTTON_FILL_HOVER;
+      const bg = drawRoundedButton(this, bx, by, cellW - 10, cellH - 10, {
+        fillColor: cellFill,
+        strokeColor: RARITY_COLOR[item.rarity],
+        strokeWidth: 3,
+      });
       this.add
         .text(bx, by - 12, item.name, { fontFamily: FONT_FAMILY, fontSize: '12px', color: '#000' })
+        .setDepth(2)
         .setOrigin(0.5);
       this.add
         .text(bx, by + 12, isEquipped ? '装備中' : item.rarity, {
@@ -77,6 +80,7 @@ export class InventoryScene extends Phaser.Scene {
           fontSize: '11px',
           color: isEquipped ? '#006600' : '#666',
         })
+        .setDepth(2)
         .setOrigin(0.5);
 
       bg.on('pointerdown', () => {
@@ -86,8 +90,8 @@ export class InventoryScene extends Phaser.Scene {
           this.equipItem(entry.instanceId);
         }
       });
-      bg.on('pointerover', () => bg.setFillStyle(isEquipped ? 0xcccccc : 0xeeeeee));
-      bg.on('pointerout', () => bg.setFillStyle(isEquipped ? 0xdddddd : 0xffffff));
+      bg.on('pointerover', () => bg.setFillStyle(cellFillHover));
+      bg.on('pointerout', () => bg.setFillStyle(cellFill));
     });
 
     if (this.save.inventory.length === 0) {
@@ -101,16 +105,14 @@ export class InventoryScene extends Phaser.Scene {
     }
 
     // もどるボタン
-    const backButton = this.add
-      .rectangle(width / 2, height - 50, 200, 56, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setInteractive();
+    const backButton = drawRoundedButton(this, width / 2, height - 50, 200, 56);
     this.add
       .text(width / 2, height - 50, 'もどる', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .setDepth(2)
       .setOrigin(0.5);
     backButton.on('pointerdown', () => this.scene.start('StageSelectScene'));
-    backButton.on('pointerover', () => backButton.setFillStyle(0xeeeeee));
-    backButton.on('pointerout', () => backButton.setFillStyle(0xffffff));
+    backButton.on('pointerover', () => backButton.setFillStyle(BUTTON_FILL_HOVER));
+    backButton.on('pointerout', () => backButton.setFillStyle(BUTTON_FILL));
   }
 
   equipItem(instanceId) {

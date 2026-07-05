@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { STATIONS, getStageDifficulty } from '../stations.js';
 import { loadSave } from '../save.js';
+import { drawRoundedButton, BUTTON_FILL, BUTTON_FILL_HOVER, BUTTON_STROKE, ACCENT_STROKE } from '../ui.js';
 
 const FONT_FAMILY = '"Kosugi Maru", sans-serif';
 const POWER_VISUAL_CAP = 500;
@@ -20,16 +21,14 @@ export class StageSelectScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
 
     // そうびボタン(左上)
-    const invButton = this.add
-      .rectangle(100, 95, 170, 56, 0xffffff)
-      .setStrokeStyle(2, 0x000000)
-      .setInteractive();
+    const invButton = drawRoundedButton(this, 100, 95, 170, 56);
     this.add
       .text(100, 95, '🎒 そうび', { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#000' })
+      .setDepth(1)
       .setOrigin(0.5);
     invButton.on('pointerdown', () => this.scene.start('InventoryScene'));
-    invButton.on('pointerover', () => invButton.setFillStyle(0xeeeeee));
-    invButton.on('pointerout', () => invButton.setFillStyle(0xffffff));
+    invButton.on('pointerover', () => invButton.setFillStyle(BUTTON_FILL_HOVER));
+    invButton.on('pointerout', () => invButton.setFillStyle(BUTTON_FILL));
 
     // わんこパワーゲージ(右上)
     const gauge = this.createGaugeBar(width - 160, 95, 240, 28);
@@ -147,16 +146,19 @@ export class StageSelectScene extends Phaser.Scene {
       const rank = getStageDifficulty(i).rank;
       const clears = save.clears[String(i)] || 0;
       const isTerminal = terminalNames.includes(station.name);
-      const baseColor = clears > 0 ? 0xe9f7e3 : 0xffffff;
+      const baseColor = clears > 0 ? 0xeaf6df : BUTTON_FILL;
+      const hoverColor = clears > 0 ? 0xdcf0c8 : BUTTON_FILL_HOVER;
 
-      const bg = this.add
-        .rectangle(bx, by, buttonWidth, buttonHeight, baseColor)
-        .setStrokeStyle(isTerminal ? 3 : 2, isTerminal ? 0xdd8800 : 0x000000)
-        .setInteractive();
+      const bg = drawRoundedButton(this, bx, by, buttonWidth, buttonHeight, {
+        fillColor: baseColor,
+        strokeColor: isTerminal ? ACCENT_STROKE : BUTTON_STROKE,
+        strokeWidth: isTerminal ? 4 : 2,
+      });
 
       const nameFontSize = buttonHeight < 45 ? '16px' : '20px';
       const nameText = this.add
         .text(bx - 8, by, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
+        .setDepth(2)
         .setOrigin(1, 0.5);
       // 「高輪ゲートウェイ」のような長い駅名が左半分からはみ出さないよう縮小する
       const maxNameWidth = buttonWidth * 0.5 - 16;
@@ -169,6 +171,7 @@ export class StageSelectScene extends Phaser.Scene {
       const starDisplay = stars >= 6 ? `⭐${stars}` : '★'.repeat(stars);
       this.add
         .text(bx + 8, by, starDisplay, { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#e08a00' })
+        .setDepth(2)
         .setOrigin(0, 0.5);
 
       if (clears > 0) {
@@ -179,11 +182,12 @@ export class StageSelectScene extends Phaser.Scene {
             color: '#006600',
             fontStyle: 'bold',
           })
+          .setDepth(2)
           .setOrigin(1, 0);
       }
 
       bg.on('pointerdown', () => this.scene.start('GameScene', { stationIndex: i }));
-      bg.on('pointerover', () => bg.setFillStyle(0xeeeeee));
+      bg.on('pointerover', () => bg.setFillStyle(hoverColor));
       bg.on('pointerout', () => bg.setFillStyle(baseColor));
     });
   }
