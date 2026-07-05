@@ -40,7 +40,7 @@ export class GameScene extends Phaser.Scene {
 
     const width = this.scale.width;
     const height = this.scale.height;
-    this.laneY = height * 0.55;
+    this.laneY = height * 0.48;
     const laneWidth = Math.min(width * 0.5, 650) * 1.4;
     this.playerBaseX = width / 2 + laneWidth / 2;
     this.enemyBaseX = width / 2 - laneWidth / 2;
@@ -170,13 +170,14 @@ export class GameScene extends Phaser.Scene {
     this.stageSelectButton.on('pointerover', () => this.stageSelectButton.setFillStyle(0xeeeeee));
     this.stageSelectButton.on('pointerout', () => this.stageSelectButton.setFillStyle(0xffffff));
 
+    const topButtonX = width - 100;
     this.pauseButton = this.add
-      .rectangle(100, 115, 150, 44, 0xffffff)
+      .rectangle(topButtonX, 115, 150, 44, 0xffffff)
       .setStrokeStyle(2, 0x000000)
       .setDepth(5)
       .setInteractive();
     this.pauseText = this.add
-      .text(100, 115, '⏸ 一時停止', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .text(topButtonX, 115, '⏸ 一時停止', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
       .setOrigin(0.5)
       .setDepth(6);
     this.pauseButton.on('pointerdown', () => this.togglePause());
@@ -184,12 +185,12 @@ export class GameScene extends Phaser.Scene {
     this.pauseButton.on('pointerout', () => this.pauseButton.setFillStyle(0xffffff));
 
     this.muteButton = this.add
-      .rectangle(100, 170, 150, 44, 0xffffff)
+      .rectangle(topButtonX, 170, 150, 44, 0xffffff)
       .setStrokeStyle(2, 0x000000)
       .setDepth(5)
       .setInteractive();
     this.muteText = this.add
-      .text(100, 170, '🔊 音を消す', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
+      .text(topButtonX, 170, '🔊 音を消す', { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#000' })
       .setOrigin(0.5)
       .setDepth(6);
     this.muteButton.on('pointerdown', () => {
