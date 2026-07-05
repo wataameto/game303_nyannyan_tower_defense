@@ -55,7 +55,7 @@ export class StageSelectScene extends Phaser.Scene {
     const n = STATIONS.length;
     const findStationIndex = (name) => STATIONS.findIndex((s) => s.name === name);
 
-    const ASPECT = 3.0; // ボタンの横長比率(幅/高さ)。以前の1.5倍。
+    const ASPECT = 6.0; // ボタンの横長比率(幅/高さ)。以前の2倍。
     // まっすぐ区間(12駅・間隔11個)の駅間隔を「ボタン高さ×この倍率」に固定し、隙間を詰める。
     const TIGHT_FACTOR = 1.12;
     const STRAIGHT_GAPS = 11;
@@ -156,18 +156,20 @@ export class StageSelectScene extends Phaser.Scene {
 
       const nameFontSize = buttonHeight < 45 ? '16px' : '20px';
       const nameText = this.add
-        .text(bx, by - buttonHeight * 0.22, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
-        .setOrigin(0.5);
-      // 「高輪ゲートウェイ」のような長い駅名がボタン幅からはみ出さないよう縮小する
-      const maxNameWidth = buttonWidth * 0.92;
+        .text(bx - 8, by, station.name, { fontFamily: FONT_FAMILY, fontSize: nameFontSize, color: '#000' })
+        .setOrigin(1, 0.5);
+      // 「高輪ゲートウェイ」のような長い駅名が左半分からはみ出さないよう縮小する
+      const maxNameWidth = buttonWidth * 0.5 - 16;
       if (nameText.width > maxNameWidth) {
         nameText.setScale(maxNameWidth / nameText.width);
       }
 
       const stars = rank + 1; // rankは0〜7の8段階なので、そのまま★1〜8に対応させる
+      // 6個以上は★を並べず「⭐N」のようにまとめて表示する
+      const starDisplay = stars >= 6 ? `⭐${stars}` : '★'.repeat(stars);
       this.add
-        .text(bx, by + buttonHeight * 0.28, '★'.repeat(stars), { fontFamily: FONT_FAMILY, fontSize: '10px', color: '#e08a00' })
-        .setOrigin(0.5);
+        .text(bx + 8, by, starDisplay, { fontFamily: FONT_FAMILY, fontSize: '14px', color: '#e08a00' })
+        .setOrigin(0, 0.5);
 
       if (clears > 0) {
         this.add
