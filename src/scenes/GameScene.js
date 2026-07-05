@@ -70,7 +70,9 @@ export class GameScene extends Phaser.Scene {
     Object.keys(CAT_UNITS).forEach((key) => (this.cooldowns[key] = 0));
     this.unitButtons = {};
 
-    this.add.rectangle(width / 2, this.laneY, laneWidth + 140, 260, 0xdedede).setDepth(-1);
+    // バトル領域(見た目の背景)は拠点の位置は変えず、幅だけ短くする
+    const boxWidth = laneWidth * 0.65;
+    this.add.rectangle(width / 2, this.laneY, boxWidth, 260, 0xdedede).setDepth(-1);
     this.add
       .text(width / 2, 20, `${this.stationName}駅 制覇戦`, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#000' })
       .setOrigin(0.5, 0);
@@ -94,20 +96,24 @@ export class GameScene extends Phaser.Scene {
       .setDepth(1);
 
     // 拠点(わんぱくの庭/てきの砦)。枠からはみ出すくらい大きく表示する
-    const baseImgY = this.laneY - 5;
-    this.playerBase = this.add.image(this.playerBaseX, baseImgY, 'playerBase').setDisplaySize(480, 262).setDepth(2);
-    this.enemyBase = this.add.image(this.enemyBaseX, baseImgY, 'enemyBase').setDisplaySize(480, 262).setDepth(2);
+    const baseImgHeight = 262;
+    const baseImgY = this.laneY - 40;
+    this.playerBase = this.add.image(this.playerBaseX, baseImgY, 'playerBase').setDisplaySize(480, baseImgHeight).setDepth(2);
+    this.enemyBase = this.add.image(this.enemyBaseX, baseImgY, 'enemyBase').setDisplaySize(480, baseImgHeight).setDepth(2);
+
+    // ラベル・HPゲージは拠点画像とかぶらないよう画像の下に並べて描く
+    const baseImgBottom = baseImgY + baseImgHeight / 2;
+    const labelY = baseImgBottom + 25;
+    const gaugeY = labelY + 28;
     this.add
-      .text(this.playerBaseX, this.laneY - 95, '本拠地', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .text(this.playerBaseX, labelY, '本拠地', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
       .setOrigin(0.5)
       .setDepth(2);
     this.add
-      .text(this.enemyBaseX, this.laneY - 95, '敵拠点', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
+      .text(this.enemyBaseX, labelY, '敵拠点', { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#000' })
       .setOrigin(0.5)
       .setDepth(2);
 
-    // 拠点のHPゲージ(それぞれの拠点の下に表示)
-    const gaugeY = this.laneY + 85;
     this.playerHpGauge = this.createGaugeBar(this.playerBaseX, gaugeY, 150, 20);
     this.enemyHpGauge = this.createGaugeBar(this.enemyBaseX, gaugeY, 150, 20);
     this.playerHpText = this.add
