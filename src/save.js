@@ -8,6 +8,8 @@ export function getDefaultSave() {
     inventory: [], // [{ instanceId, itemId, obtainedAt }]
     equipped: [null, null, null], // 3スロット、instanceId or null
     unitLevels: {}, // { [unitKey: string]: number } 未設定は1扱い
+    achievements: {}, // { [achievementId: string]: true }
+    totalKills: 0,
   };
 }
 
@@ -23,6 +25,8 @@ export function loadSave() {
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
       equipped: Array.isArray(parsed.equipped) && parsed.equipped.length === 3 ? parsed.equipped : [null, null, null],
       unitLevels: parsed.unitLevels && typeof parsed.unitLevels === 'object' ? { ...parsed.unitLevels } : {},
+      achievements: parsed.achievements && typeof parsed.achievements === 'object' ? { ...parsed.achievements } : {},
+      totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
     };
   } catch (e) {
     return getDefaultSave();

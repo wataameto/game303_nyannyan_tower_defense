@@ -3,6 +3,7 @@ import { GameScene } from './scenes/GameScene.js';
 import { StageSelectScene } from './scenes/StageSelectScene.js';
 import { InventoryScene } from './scenes/InventoryScene.js';
 import { TrainingScene } from './scenes/TrainingScene.js';
+import { AchievementScene } from './scenes/AchievementScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -18,7 +19,7 @@ const config = {
     default: 'arcade',
     arcade: { debug: false },
   },
-  scene: [StageSelectScene, GameScene, InventoryScene, TrainingScene],
+  scene: [StageSelectScene, GameScene, InventoryScene, TrainingScene, AchievementScene],
 };
 
 new Phaser.Game(config);

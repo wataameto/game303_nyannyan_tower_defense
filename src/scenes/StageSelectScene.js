@@ -40,6 +40,16 @@ export class StageSelectScene extends Phaser.Scene {
     trainButton.on('pointerover', () => trainButton.setFillStyle(BUTTON_FILL_HOVER));
     trainButton.on('pointerout', () => trainButton.setFillStyle(BUTTON_FILL));
 
+    // じっせきボタン(とっくんの下)
+    const achieveButton = drawRoundedButton(this, 100, 225, 170, 56);
+    this.add
+      .text(100, 225, '🏆 じっせき', { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#000' })
+      .setDepth(1)
+      .setOrigin(0.5);
+    achieveButton.on('pointerdown', () => this.scene.start('AchievementScene'));
+    achieveButton.on('pointerover', () => achieveButton.setFillStyle(BUTTON_FILL_HOVER));
+    achieveButton.on('pointerout', () => achieveButton.setFillStyle(BUTTON_FILL));
+
     // わんこパワーゲージ(右上)
     const gauge = this.createGaugeBar(width - 160, 95, 240, 28);
     this.drawGaugeFill(gauge, save.power / POWER_VISUAL_CAP, 0xffcc33);

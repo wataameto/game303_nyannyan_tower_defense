@@ -186,14 +186,15 @@ export class Unit {
     });
   }
 
-  update(dt, target) {
+  update(dt, target, areaTargets) {
     if (this.dead) return;
 
     if (target && Math.abs(target.x - this.x) <= this.data.attackRange + 20) {
-      // 射程内なら攻撃
+      // 射程内なら攻撃。areaAttackユニットは射程内の敵全体に同時ヒット
       this.attackCooldown -= dt;
       if (this.attackCooldown <= 0) {
-        target.takeDamage(this.data.attack);
+        const victims = this.data.areaAttack && areaTargets && areaTargets.length ? areaTargets : [target];
+        victims.forEach((v) => v.takeDamage(this.data.attack));
         this.scene.sfx.hit();
         this.attackCooldown = this.data.attackInterval;
         this.punch();

@@ -33,15 +33,18 @@ export class TrainingScene extends Phaser.Scene {
       .text(width / 2, 62, `わんこパワー: ${this.save.power}`, { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#333' })
       .setOrigin(0.5, 0);
 
+    // ユニットが増えても収まるよう2列のグリッドで並べる
     const keys = Object.keys(CAT_UNITS);
+    const cols = 2;
     const cardTop = 110;
-    const cardH = 110;
-    const cardW = Math.min(560, width - 60);
-    const cardX = width / 2;
-
+    const cardH = 104;
+    const cardW = Math.min(520, (width - 90) / cols);
     keys.forEach((key, i) => {
       const data = CAT_UNITS[key];
-      const cy = cardTop + i * (cardH + 16) + cardH / 2;
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const cardX = width / 2 + (col === 0 ? -1 : 1) * (cardW / 2 + 10);
+      const cy = cardTop + row * (cardH + 14) + cardH / 2;
       const level = this.save.unitLevels[key] || 1;
       const isMax = level >= MAX_UNIT_LEVEL;
       const bonusPct = Math.round(unitLevelBonus(level) * 100);
@@ -51,33 +54,34 @@ export class TrainingScene extends Phaser.Scene {
       this.add.rectangle(cardX, cy, cardW, cardH, 0xfff6ec, 1).setStrokeStyle(2, 0xc98a54).setDepth(0);
 
       if (data.texture) {
-        this.add.image(cardX - cardW / 2 + 55, cy, data.texture).setDisplaySize(80, 80).setDepth(1);
+        const icon = this.add.image(cardX - cardW / 2 + 45, cy, data.texture).setDisplaySize(70, 70).setDepth(1);
+        if (data.tint) icon.setTint(data.tint);
       }
 
       this.add
-        .text(cardX - cardW / 2 + 110, cy - 28, `${data.name}  Lv.${level}${isMax ? '(MAX)' : ''}`, {
+        .text(cardX - cardW / 2 + 90, cy - 26, `${data.name}  Lv.${level}${isMax ? '(MAX)' : ''}`, {
           fontFamily: FONT_FAMILY,
-          fontSize: '18px',
+          fontSize: '15px',
           color: '#000',
         })
         .setDepth(1);
       this.add
-        .text(cardX - cardW / 2 + 110, cy, `HP+${bonusPct}% / こうげき+${bonusPct}%`, {
+        .text(cardX - cardW / 2 + 90, cy + 2, `HP+${bonusPct}% / こうげき+${bonusPct}%`, {
           fontFamily: FONT_FAMILY,
-          fontSize: '14px',
+          fontSize: '12px',
           color: '#666',
         })
         .setDepth(1);
 
-      const btnW = 150;
-      const btnX = cardX + cardW / 2 - btnW / 2 - 16;
+      const btnW = 130;
+      const btnX = cardX + cardW / 2 - btnW / 2 - 12;
       const btnLabel = isMax ? 'MAXレベル' : `パワー${cost} で強化`;
-      const btn = drawRoundedButton(this, btnX, cy, btnW, 48, {
+      const btn = drawRoundedButton(this, btnX, cy, btnW, 44, {
         fillColor: isMax || !canAfford ? 0xe6e0d4 : BUTTON_FILL,
         strokeColor: canAfford && !isMax ? ACCENT_STROKE : 0xc98a54,
       });
       this.add
-        .text(btnX, cy, btnLabel, { fontFamily: FONT_FAMILY, fontSize: '14px', color: canAfford && !isMax ? '#000' : '#999' })
+        .text(btnX, cy, btnLabel, { fontFamily: FONT_FAMILY, fontSize: '12px', color: canAfford && !isMax ? '#000' : '#999' })
         .setOrigin(0.5)
         .setDepth(2);
 

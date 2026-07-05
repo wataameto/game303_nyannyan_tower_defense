@@ -56,6 +56,38 @@ export const CAT_UNITS = {
     color: 0xcccccc,
     cooldown: 6000,
   },
+  // 専用画像(dog5/dog6)が用意されるまで既存画像+tintの色替えで仮表示
+  howler: {
+    key: 'howler',
+    name: 'とおぼえしばいぬ',
+    emoji: '🐺',
+    texture: 'dog1',
+    tint: 0x9fd8ff,
+    cost: 100,
+    hp: 70,
+    attack: 22,
+    attackRange: 260,
+    attackInterval: 1300,
+    speed: 35,
+    color: 0x99ccff,
+    cooldown: 4000,
+  },
+  mofumofu: {
+    key: 'mofumofu',
+    name: 'もふもふしばいぬ',
+    emoji: '🐩',
+    texture: 'dog4',
+    tint: 0xffb0d8,
+    areaAttack: true, // 射程内の敵全体に同時ヒット
+    cost: 140,
+    hp: 220,
+    attack: 12,
+    attackRange: 120,
+    attackInterval: 1100,
+    speed: 25,
+    color: 0xffb3d9,
+    cooldown: 5500,
+  },
 };
 
 // わんこパワーを消費したユニットの「とっくん」(恒久強化)の設定。

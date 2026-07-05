@@ -5,6 +5,7 @@ import { SFX } from '../sfx.js';
 import { STATIONS, getStageDifficulty } from '../stations.js';
 import { loadSave, saveSave } from '../save.js';
 import { rollItemDrop, getItemById } from '../items.js';
+import { checkAchievements } from '../achievements.js';
 import { drawRoundedButton, BUTTON_FILL, BUTTON_FILL_HOVER } from '../ui.js';
 import { chromaKeyWhite } from '../textures.js';
 
@@ -238,7 +239,8 @@ export class GameScene extends Phaser.Scene {
       const bx = width - margin - spacing / 2 - (keys.length - 1 - i) * spacing;
       const bg = drawRoundedButton(this, bx, by, btnWidth, 100);
       if (data.texture) {
-        this.add.image(bx - btnWidth / 2 + iconSize / 2 + 10, by, data.texture).setDisplaySize(iconSize, iconSize);
+        const icon = this.add.image(bx - btnWidth / 2 + iconSize / 2 + 10, by, data.texture).setDisplaySize(iconSize, iconSize);
+        if (data.tint) icon.setTint(data.tint);
       }
       const textRightX = bx + btnWidth / 2 - 14;
       this.add
@@ -431,6 +433,10 @@ export class GameScene extends Phaser.Scene {
     this.restartText.setVisible(true);
     this.stageSelectButton.setVisible(true);
     this.stageSelectText.setVisible(true);
+    const width = this.scale.width;
+
+    this.save.totalKills = (this.save.totalKills || 0) + this.kills;
+
     if (won) {
       const rank = this.difficulty.rank;
       const priorClears = this.save.clears[String(this.stationIndex)] || 0;
@@ -441,12 +447,10 @@ export class GameScene extends Phaser.Scene {
 
       const drop = rollItemDrop();
       this.save.inventory.push(drop);
-      saveSave(this.save);
 
       const droppedItem = getItemById(drop.itemId);
-      const width = this.scale.width;
       this.add
-        .text(width / 2, this.laneY - 130, `+${gain} ちから   ${droppedItem.name} を手に入れた!`, {
+        .text(width / 2, this.laneY - 130, `+${gain} わんこパワー   ${droppedItem.name} を手に入れた!`, {
           fontFamily: FONT_FAMILY,
           fontSize: '22px',
           color: '#006600',
@@ -457,6 +461,50 @@ export class GameScene extends Phaser.Scene {
       this.sfx.victory();
     } else {
       this.sfx.gameOver();
+    }
+
+    // じっせきの達成チェック(負けても累計撃破系は進む)
+    const unlocked = checkAchievements(this.save);
+    saveSave(this.save);
+    if (unlocked.length > 0) {
+      const names = unlocked.map((a) => `「${a.name}」`).join(' ');
+      const rewardTotal = unlocked.reduce((s, a) => s + a.rewardPower, 0);
+      this.add
+        .text(width / 2, this.laneY - 165, `🏆 じっせき ${names} たっせい!  +${rewardTotal} わんこパワー`, {
+          fontFamily: FONT_FAMILY,
+          fontSize: '20px',
+          color: '#b8860b',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(10);
+    }
+
+    // 全駅制覇の瞬間はお祝いのエンディング演出
+    if (unlocked.some((a) => a.id === 'all_stations')) {
+      this.playEnding();
+    }
+  }
+
+  // 山手線一周(30駅制覇)のお祝い演出。星が降ってくる
+  playEnding() {
+    const width = this.scale.width;
+    const height = this.scale.height;
+    this.messageText.setText('🎉 山手線一周 かんせい!! 🎉');
+    for (let i = 0; i < 18; i++) {
+      const star = this.add
+        .text(Math.random() * width, -30 - Math.random() * 200, ['⭐', '🌟', '✨'][i % 3], { fontSize: '28px' })
+        .setOrigin(0.5)
+        .setDepth(15);
+      this.tweens.add({
+        targets: star,
+        y: height + 40,
+        angle: 360 * (Math.random() > 0.5 ? 1 : -1),
+        duration: 2200 + Math.random() * 1600,
+        delay: Math.random() * 800,
+        ease: 'Cubic.easeIn',
+        onComplete: () => star.destroy(),
+      });
     }
   }
 
@@ -494,7 +542,11 @@ export class GameScene extends Phaser.Scene {
       if (!target && unit.x <= this.enemyBaseX + 260) {
         this.enemyHp -= (unit.data.attack * delta) / 1000;
       } else {
-        unit.update(delta, target);
+        // 範囲攻撃ユニットには射程内の敵一覧も渡す
+        const areaTargets = unit.data.areaAttack
+          ? this.enemyUnits.filter((e) => !e.dead && Math.abs(e.x - unit.x) <= unit.data.attackRange + 20)
+          : null;
+        unit.update(delta, target, areaTargets);
       }
     }
     for (const unit of this.enemyUnits) {
