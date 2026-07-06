@@ -10,6 +10,7 @@ export function getDefaultSave() {
     unitLevels: {}, // { [unitKey: string]: number } 未設定は1扱い
     achievements: {}, // { [achievementId: string]: true }
     totalKills: 0,
+    moneyCap: 70, // 戦闘中のにゃんこ資金の上限。勝利するたびに少しずつ育つ
   };
 }
 
@@ -27,6 +28,7 @@ export function loadSave() {
       unitLevels: parsed.unitLevels && typeof parsed.unitLevels === 'object' ? { ...parsed.unitLevels } : {},
       achievements: parsed.achievements && typeof parsed.achievements === 'object' ? { ...parsed.achievements } : {},
       totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
+      moneyCap: typeof parsed.moneyCap === 'number' ? parsed.moneyCap : 70,
     };
   } catch (e) {
     return getDefaultSave();

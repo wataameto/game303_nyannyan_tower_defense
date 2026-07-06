@@ -11,10 +11,9 @@ import { chromaKeyWhite } from '../textures.js';
 
 const PLAYER_BASE_HP = 1000;
 const ENEMY_BASE_HP = 800;
-// にゃんこ資金の上限。開始時70で、時間とともに少しずつ上限が育つ
-const MONEY_CAP_START = 70;
+// にゃんこ資金の上限。初期70で、駅に勝利するたびに+5ずつ恒久的に育つ(セーブに保存)
 const MONEY_CAP_MAX = 990;
-const MONEY_CAP_GROWTH_PER_SEC = 3;
+const MONEY_CAP_PER_WIN = 5;
 const FONT_FAMILY = '"Kosugi Maru", sans-serif';
 
 export class GameScene extends Phaser.Scene {
@@ -57,8 +56,8 @@ export class GameScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.sfx.playTheme());
     this.events.once('shutdown', () => this.sfx.stopTheme());
 
-    this.money = MONEY_CAP_START;
-    this.moneyCap = MONEY_CAP_START;
+    this.money = 0;
+    this.moneyCap = Math.min(MONEY_CAP_MAX, this.save.moneyCap);
     this.moneyTimer = 0;
     this.playerHp = PLAYER_BASE_HP;
     this.enemyHp = ENEMY_BASE_HP;
@@ -455,12 +454,23 @@ export class GameScene extends Phaser.Scene {
       const drop = rollItemDrop();
       this.save.inventory.push(drop);
 
+      // 勝利するたびに資金上限が恒久的に少し育つ
+      this.save.moneyCap = Math.min(MONEY_CAP_MAX, this.save.moneyCap + MONEY_CAP_PER_WIN);
+
       const droppedItem = getItemById(drop.itemId);
       this.add
         .text(width / 2, this.laneY - 130, `+${gain} わんこパワー   ${droppedItem.name} を手に入れた!`, {
           fontFamily: FONT_FAMILY,
           fontSize: '22px',
           color: '#006600',
+        })
+        .setOrigin(0.5)
+        .setDepth(10);
+      this.add
+        .text(width / 2, this.laneY - 100, `にゃんこ資金の上限 +${MONEY_CAP_PER_WIN}(つぎから ¥${this.save.moneyCap})`, {
+          fontFamily: FONT_FAMILY,
+          fontSize: '18px',
+          color: '#996600',
         })
         .setOrigin(0.5)
         .setDepth(10);
@@ -526,9 +536,6 @@ export class GameScene extends Phaser.Scene {
         this.cooldowns[key] = Math.max(0, this.cooldowns[key] - delta);
       }
     }
-
-    // 資金上限は時間とともに少しずつ育つ
-    this.moneyCap = Math.min(MONEY_CAP_MAX, this.moneyCap + (MONEY_CAP_GROWTH_PER_SEC * delta) / 1000);
 
     // 資金は自動で増える(30秒ごとに増加量が少しずつ上がる)。上限を超えては貯まらない
     this.moneyTimer += delta;
