@@ -1,4 +1,5 @@
 // ユニット定義。画像は後で差し替え可能なように texture キーで参照する。
+// 定義順がそのまま出撃ボタン・とっくん画面の並び順になるため、出撃コストの安い順に並べる。
 export const CAT_UNITS = {
   basic: {
     key: 'basic',
@@ -14,19 +15,19 @@ export const CAT_UNITS = {
     color: 0xffc966,
     cooldown: 2000,
   },
-  tank: {
-    key: 'tank',
-    name: 'タンクしばいぬ',
+  sleepy: {
+    key: 'sleepy',
+    name: 'ねむねむしばいぬ',
     emoji: '🐕',
-    texture: 'dog3',
-    cost: 120,
-    hp: 400,
-    attack: 5,
+    texture: 'dog4',
+    cost: 70,
+    hp: 500,
+    attack: 3,
     attackRange: 110,
-    attackInterval: 1200,
-    speed: 20,
-    color: 0x8888ff,
-    cooldown: 5000,
+    attackInterval: 1500,
+    speed: 10,
+    color: 0xcccccc,
+    cooldown: 6000,
   },
   attacker: {
     key: 'attacker',
@@ -41,20 +42,6 @@ export const CAT_UNITS = {
     speed: 50,
     color: 0xff6666,
     cooldown: 3500,
-  },
-  sleepy: {
-    key: 'sleepy',
-    name: 'ねむねむしばいぬ',
-    emoji: '🐕',
-    texture: 'dog4',
-    cost: 70,
-    hp: 500,
-    attack: 3,
-    attackRange: 110,
-    attackInterval: 1500,
-    speed: 10,
-    color: 0xcccccc,
-    cooldown: 6000,
   },
   // 専用画像(dog5/dog6)が用意されるまで既存画像+tintの色替えで仮表示
   howler: {
@@ -71,6 +58,20 @@ export const CAT_UNITS = {
     speed: 35,
     color: 0x99ccff,
     cooldown: 4000,
+  },
+  tank: {
+    key: 'tank',
+    name: 'タンクしばいぬ',
+    emoji: '🐕',
+    texture: 'dog3',
+    cost: 120,
+    hp: 400,
+    attack: 5,
+    attackRange: 110,
+    attackInterval: 1200,
+    speed: 20,
+    color: 0x8888ff,
+    cooldown: 5000,
   },
   mofumofu: {
     key: 'mofumofu',
