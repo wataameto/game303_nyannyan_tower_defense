@@ -50,6 +50,16 @@ export class StageSelectScene extends Phaser.Scene {
     achieveButton.on('pointerover', () => achieveButton.setFillStyle(BUTTON_FILL_HOVER));
     achieveButton.on('pointerout', () => achieveButton.setFillStyle(BUTTON_FILL));
 
+    // セーブデータ管理ボタン(じっせきの下)
+    const saveButton = drawRoundedButton(this, 100, 290, 170, 56);
+    this.add
+      .text(100, 290, '💾 データ', { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#000' })
+      .setDepth(1)
+      .setOrigin(0.5);
+    saveButton.on('pointerdown', () => this.scene.start('SaveDataScene'));
+    saveButton.on('pointerover', () => saveButton.setFillStyle(BUTTON_FILL_HOVER));
+    saveButton.on('pointerout', () => saveButton.setFillStyle(BUTTON_FILL));
+
     // わんこパワーゲージ(右上)
     const gauge = this.createGaugeBar(width - 160, 95, 240, 28);
     this.drawGaugeFill(gauge, save.power / POWER_VISUAL_CAP, 0xffcc33);
