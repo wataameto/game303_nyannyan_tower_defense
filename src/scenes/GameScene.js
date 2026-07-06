@@ -11,6 +11,10 @@ import { chromaKeyWhite } from '../textures.js';
 
 const PLAYER_BASE_HP = 1000;
 const ENEMY_BASE_HP = 800;
+// にゃんこ資金の上限。開始時70で、時間とともに少しずつ上限が育つ
+const MONEY_CAP_START = 70;
+const MONEY_CAP_MAX = 990;
+const MONEY_CAP_GROWTH_PER_SEC = 3;
 const FONT_FAMILY = '"Kosugi Maru", sans-serif';
 
 export class GameScene extends Phaser.Scene {
@@ -53,7 +57,8 @@ export class GameScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.sfx.playTheme());
     this.events.once('shutdown', () => this.sfx.stopTheme());
 
-    this.money = 150;
+    this.money = MONEY_CAP_START;
+    this.moneyCap = MONEY_CAP_START;
     this.moneyTimer = 0;
     this.playerHp = PLAYER_BASE_HP;
     this.enemyHp = ENEMY_BASE_HP;
@@ -236,7 +241,8 @@ export class GameScene extends Phaser.Scene {
     const fontSize = btnWidth < 200 ? '16px' : '20px';
     keys.forEach((key, i) => {
       const data = CAT_UNITS[key];
-      const bx = width - margin - spacing / 2 - (keys.length - 1 - i) * spacing;
+      // 定義順=コスト昇順のまま、安いユニットほど右にくるように右端から並べる
+      const bx = width - margin - spacing / 2 - i * spacing;
       const bg = drawRoundedButton(this, bx, by, btnWidth, 100);
       if (data.texture) {
         const icon = this.add.image(bx - btnWidth / 2 + iconSize / 2 + 10, by, data.texture).setDisplaySize(iconSize, iconSize);
@@ -417,8 +423,8 @@ export class GameScene extends Phaser.Scene {
     this.drawGaugeFill(this.playerHpGauge, this.playerHp / PLAYER_BASE_HP, 0x4477ff);
     this.drawGaugeFill(this.enemyHpGauge, this.enemyHp / ENEMY_BASE_HP, 0xaa2222);
 
-    this.moneyText.setText(`¥${this.money}`);
-    this.drawGaugeFill(this.moneyGauge, this.money / 300, 0xffcc33, true);
+    this.moneyText.setText(`¥${this.money} / ${Math.floor(this.moneyCap)}`);
+    this.drawGaugeFill(this.moneyGauge, this.money / Math.floor(this.moneyCap), 0xffcc33, true);
 
     const seconds = Math.floor(this.elapsed / 1000);
     const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
@@ -521,12 +527,16 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // 資金は自動で増える(30秒ごとに増加量が少しずつ上がる)
+    // 資金上限は時間とともに少しずつ育つ
+    this.moneyCap = Math.min(MONEY_CAP_MAX, this.moneyCap + (MONEY_CAP_GROWTH_PER_SEC * delta) / 1000);
+
+    // 資金は自動で増える(30秒ごとに増加量が少しずつ上がる)。上限を超えては貯まらない
     this.moneyTimer += delta;
     if (this.moneyTimer >= 1000) {
       this.moneyTimer -= 1000;
       this.money += 10 + Math.floor(this.elapsed / 30000) * 5;
     }
+    this.money = Math.min(this.money, Math.floor(this.moneyCap));
 
     // 敵の出現
     this.enemySpawnTimer += delta;
@@ -560,7 +570,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // 撃破ボーナス(倒した敵から資金と撃破数を得る)
+    // 撃破ボーナス(倒した敵から資金と撃破数を得る)。こちらも上限まで
     for (const unit of this.enemyUnits) {
       if (unit.dead && !unit.counted) {
         unit.counted = true;
@@ -571,6 +581,7 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
+    this.money = Math.min(this.money, Math.floor(this.moneyCap));
 
     this.playerUnits = this.playerUnits.filter((u) => !u.dead);
     this.enemyUnits = this.enemyUnits.filter((u) => !u.dead);
